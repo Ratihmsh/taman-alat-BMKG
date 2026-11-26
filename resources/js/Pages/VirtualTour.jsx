@@ -56,7 +56,7 @@ export default function VirtualTour({ tourSpot }) {
         setSelectedInstrument(null);
     };
 
-    const tourImage = tourSpot?.image_path || 'https://pannellum.org/images/alma.jpg';
+    const tourImage = tourSpot?.image_path || '/images/virtual_tour_360.png';
 
     return (
         <>
@@ -68,7 +68,7 @@ export default function VirtualTour({ tourSpot }) {
                     <Pannellum
                         width="100%"
                         height="100vh"
-                        image="/images/virtual_tour_360.png"
+                        image={tourImage}
                         haov={360}
                         vaov={180}
                         vOffset={0}

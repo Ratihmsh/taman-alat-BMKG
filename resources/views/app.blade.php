@@ -11,8 +11,8 @@
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
         
-        <!-- Pannellum CSS -->
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css">
+        <!-- Pannellum CSS (Local asset, bebas dari blokir Tracking Prevention CDN) -->
+        <link rel="stylesheet" href="{{ asset('css/pannellum.css') }}">
 
         <!-- Scripts -->
         @routes

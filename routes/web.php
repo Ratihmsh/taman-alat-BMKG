@@ -18,19 +18,26 @@ Route::get('/', function () {
         ->orderBy('id')
         ->limit(10)
         ->get()
-        ->map(fn ($instrument) => [
-            'id' => $instrument->id,
-            'name' => $instrument->name,
-            'category' => $instrument->category,
-            'description' => $instrument->description,
-            'function' => $instrument->function,
-            'working_principle' => $instrument->working_principle,
-            'image_url' => $instrument->image_path
-                ? (\Illuminate\Support\Str::startsWith($instrument->image_path, ['http://', 'https://'])
-                    ? $instrument->image_path
-                    : \Illuminate\Support\Facades\Storage::disk('public')->url($instrument->image_path))
-                : null,
-        ]);
+        ->map(function ($instrument) {
+            $imageUrl = null;
+            if ($instrument->image_path) {
+                if (\Illuminate\Support\Str::startsWith($instrument->image_path, ['http://', 'https://', '/'])) {
+                    $imageUrl = $instrument->image_path;
+                } else {
+                    $imageUrl = \Illuminate\Support\Facades\Storage::disk('public')->url($instrument->image_path);
+                }
+            }
+
+            return [
+                'id' => $instrument->id,
+                'name' => $instrument->name,
+                'category' => $instrument->category,
+                'description' => $instrument->description,
+                'function' => $instrument->function,
+                'working_principle' => $instrument->working_principle,
+                'image_url' => $imageUrl,
+            ];
+        });
 
     \App\Models\PageVisit::create(['page' => '/']);
 
@@ -49,6 +56,12 @@ Route::get('/virtual-tour', function () {
         ->orderBy('order')
         ->orderBy('id')
         ->first();
+
+    if ($spot && $spot->image_path) {
+        if (!\Illuminate\Support\Str::startsWith($spot->image_path, ['http://', 'https://', '/'])) {
+            $spot->image_path = \Illuminate\Support\Facades\Storage::disk('public')->url($spot->image_path);
+        }
+    }
 
     \App\Models\PageVisit::create(['page' => '/virtual-tour']);
 
@@ -77,9 +90,10 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     Route::put('tour-spots/{tourSpot}', [TourSpotController::class, 'update']);
     Route::delete('tour-spots/{tourSpot}', [TourSpotController::class, 'destroy']);
     Route::patch('tour-spots/{tourSpot}/publish', [TourSpotController::class, 'publish']);
+    Route::patch('tour-spots/update-coordinates/{instrument}', [TourSpotController::class, 'updateCoordinates']);
 
     Route::get('content', [PageContentController::class, 'index'])->name('content');
-    Route::put('content', [PageContentController::class, 'update']);
+    Route::post('content', [PageContentController::class, 'update']);
 
     Route::get('logs', [ActivityLogController::class, 'index'])->name('logs');
 

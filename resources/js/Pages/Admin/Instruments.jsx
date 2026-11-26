@@ -8,6 +8,11 @@ export default function Instruments({ instruments, filters }) {
     const [showModal, setShowModal] = useState(false);
     const [editing, setEditing] = useState(null);
 
+    const isVideoMedia = (path) => {
+        if (!path) return false;
+        return /\.(mp4|webm|ogg|mov)$/i.test(path);
+    };
+
     const { data, setData, post, put, delete: destroy, processing, errors, reset } = useForm({
         name: '',
         description: '',
@@ -57,13 +62,7 @@ export default function Instruments({ instruments, filters }) {
         }
     };
 
-    const applyFilters = (key, value) => {
-        router.get('/admin/instruments', { ...filters, [key]: value }, { preserveState: true, replace: true });
-    };
 
-    const clearFilters = () => {
-        router.get('/admin/instruments', {}, { preserveState: true, replace: true });
-    };
 
     return (
         <AdminLayout>
@@ -72,52 +71,12 @@ export default function Instruments({ instruments, filters }) {
             <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-900">Manajemen Data Alat</h1>
-                    <p className="text-gray-500 text-sm mt-1">Kelola instrumen meteorologi, klimatologi, dan geofisika.</p>
+                    <p className="text-gray-500 text-sm mt-1">Kelola data informasi, media foto/audio, serta koordinat titik Virtual Tour 360° instrumen BMKG.</p>
                 </div>
-                <button
-                    onClick={openCreate}
-                    className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-semibold shadow-md transition-colors"
-                >
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" /></svg>
-                    Tambah Alat
-                </button>
-            </div>
-
-            <div className="bg-white rounded-2xl shadow-lg border border-gray-100 mb-6 p-4 flex flex-wrap items-center gap-3">
-                <div className="relative flex-1 min-w-[200px]">
-                    <svg className="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                    <input
-                        type="text"
-                        placeholder="Cari nama/kategori alat..."
-                        defaultValue={filters.search}
-                        onChange={(e) => applyFilters('search', e.target.value)}
-                        className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                </div>
-                <select
-                    value={filters.category}
-                    onChange={(e) => applyFilters('category', e.target.value)}
-                    className="border border-gray-300 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                    <option value="">Semua Kategori</option>
-                    {categories.map((c) => (
-                        <option key={c} value={c}>{c}</option>
-                    ))}
-                </select>
-                <select
-                    value={filters.status}
-                    onChange={(e) => applyFilters('status', e.target.value)}
-                    className="border border-gray-300 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                    <option value="">Semua Status</option>
-                    <option value="aktif">Aktif</option>
-                    <option value="nonaktif">Nonaktif</option>
-                </select>
-                {(filters.search || filters.category || filters.status) && (
-                    <button onClick={clearFilters} className="text-sm text-blue-600 hover:text-blue-800 font-medium">
-                        Reset
-                    </button>
-                )}
+                {/* <div className="inline-flex items-center gap-2 bg-blue-50 border border-blue-200 text-blue-800 text-xs px-3.5 py-2 rounded-xl font-medium shadow-2xs">
+                    <span className="text-base">🛡️</span>
+                    <span>10 Alat Master (Terintegrasi Lab & Virtual Tour 360°)</span>
+                </div> */}
             </div>
 
             <div className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
@@ -127,15 +86,14 @@ export default function Instruments({ instruments, filters }) {
                             <tr className="bg-gray-50 text-left text-gray-500 text-xs uppercase tracking-wider">
                                 <th className="px-4 py-3 font-medium">Alat</th>
                                 <th className="px-4 py-3 font-medium">Kategori</th>
-                                <th className="px-4 py-3 font-medium">Foto</th>
-                                <th className="px-4 py-3 font-medium">Status</th>
+                                <th className="px-4 py-3 font-medium">Foto / Video</th>
                                 <th className="px-4 py-3 font-medium text-right">Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
                             {instruments.length === 0 ? (
                                 <tr>
-                                    <td colSpan={5} className="px-4 py-10 text-center text-gray-400">
+                                    <td colSpan={4} className="px-4 py-10 text-center text-gray-400">
                                         Belum ada data alat.
                                     </td>
                                 </tr>
@@ -153,17 +111,30 @@ export default function Instruments({ instruments, filters }) {
                                         </td>
                                         <td className="px-4 py-3">
                                             {instrument.image_path ? (
-                                                <img src={instrument.image_path} alt={instrument.name} className="w-12 h-12 object-cover rounded-lg" />
+                                                isVideoMedia(instrument.image_path) ? (
+                                                    <div className="relative w-14 h-14 rounded-xl overflow-hidden bg-slate-900 border border-slate-200 shadow-2xs group flex items-center justify-center">
+                                                        <video
+                                                            src={instrument.image_path}
+                                                            muted
+                                                            playsInline
+                                                            className="w-full h-full object-cover"
+                                                        />
+                                                        <span className="absolute bottom-1 right-1 bg-black/70 backdrop-blur-xs text-white text-[9px] font-bold px-1 rounded flex items-center gap-0.5">
+                                                            ▶ Vid
+                                                        </span>
+                                                    </div>
+                                                ) : (
+                                                    <img
+                                                        src={instrument.image_path}
+                                                        alt={instrument.name}
+                                                        className="w-14 h-14 object-cover rounded-xl border border-slate-200 shadow-2xs"
+                                                    />
+                                                )
                                             ) : (
-                                                <span className="text-gray-400 text-xs">-</span>
+                                                <div className="w-14 h-14 rounded-xl bg-slate-100 border border-dashed border-slate-300 flex items-center justify-center text-slate-400 text-xs">
+                                                    -
+                                                </div>
                                             )}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-medium ${
-                                                instrument.status === 'aktif' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
-                                            }`}>
-                                                {instrument.status}
-                                            </span>
                                         </td>
                                         <td className="px-4 py-3">
                                             <div className="flex items-center justify-end gap-2">
@@ -171,26 +142,19 @@ export default function Instruments({ instruments, filters }) {
                                                     onClick={() => openEdit(instrument)}
                                                     className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors"
                                                 >
-                                                    Edit
+                                                    Edit Data
                                                 </button>
                                                 <Link
                                                     href={`/admin/instruments/${instrument.id}/toggle`}
                                                     method="patch"
                                                     as="button"
-                                                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors"
+                                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                                                        instrument.status === 'aktif'
+                                                            ? 'bg-amber-50 text-amber-700 hover:bg-amber-100'
+                                                            : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                                    }`}
                                                 >
                                                     {instrument.status === 'aktif' ? 'Nonaktifkan' : 'Aktifkan'}
-                                                </Link>
-                                                <Link
-                                                    href={`/admin/instruments/${instrument.id}`}
-                                                    method="delete"
-                                                    as="button"
-                                                    onClick={(e) => {
-                                                        if (!confirm(`Hapus alat "${instrument.name}"?`)) e.preventDefault();
-                                                    }}
-                                                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-50 text-red-700 hover:bg-red-100 transition-colors"
-                                                >
-                                                    Hapus
                                                 </Link>
                                             </div>
                                         </td>
@@ -280,33 +244,15 @@ export default function Instruments({ instruments, filters }) {
                                     />
                                 </div>
 
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Titik Pitch (360°)</label>
-                                    <input
-                                        type="number"
-                                        step="any"
-                                        value={data.pitch}
-                                        onChange={(e) => setData('pitch', e.target.value)}
-                                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                    />
+                                <div className="sm:col-span-2 bg-blue-50/60 p-3 rounded-xl border border-blue-150 text-xs text-blue-800">
+                                    💡 <b>Pengaturan Titik 360° (Pitch & Yaw):</b> Sekarang dapat diatur dengan mudah langsung di menu <b>Virtual Tour</b> dengan mengarahkan dan menaruh titik pada gambar 360°.
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Titik Yaw (360°)</label>
-                                    <input
-                                        type="number"
-                                        step="any"
-                                        value={data.yaw}
-                                        onChange={(e) => setData('yaw', e.target.value)}
-                                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Upload Foto</label>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Upload Media (Foto / Video MP4)</label>
                                     <input
                                         type="file"
-                                        accept="image/*"
+                                        accept="image/*,video/mp4,video/webm"
                                         onChange={(e) => setData('image_path', e.target.files[0])}
                                         className="w-full text-sm text-gray-500 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700 file:font-semibold hover:file:bg-blue-100"
                                     />
