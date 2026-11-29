@@ -3,13 +3,11 @@ import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { Pannellum } from 'pannellum-react';
 import InstrumentCarousel from '@/Components/InstrumentCarousel';
+import Navbar from '@/Components/Navbar';
+import Footer from '@/Components/Footer';
 
 export default function Welcome({ contents = {}, instruments = [] }) {
     const c = (key, fallback) => contents[key] ?? fallback;
-    const footerAddress = c('footer_address', 'Jl. Contoh Alamat BMKG No. 123, Jakarta, Indonesia');
-    const footerMapUrl =
-        c('footer_map_url', '') ||
-        `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(footerAddress)}`;
 
     const [weather, setWeather] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -109,37 +107,7 @@ export default function Welcome({ contents = {}, instruments = [] }) {
 
             <div className="min-h-screen bg-gray-50 flex flex-col font-sans">
                 {/* Navbar */}
-                <nav className="bg-white/95 backdrop-blur-md shadow-sm fixed w-full z-50 top-0 border-b border-gray-100">
-                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                        <div className="flex justify-between h-16">
-                            <div className="flex items-center gap-3">
-                                <img src="/images/logo-bmkg.png" alt="Logo BMKG" className="h-10 w-auto" />
-                                <span className="font-extrabold text-2xl text-blue-800 tracking-tight">TamanAlat<span className="text-blue-500">BMKG</span></span>
-                            </div>
-                            <div className="hidden md:flex items-center space-x-6">
-                                <a href="#beranda" className="text-gray-600 hover:text-blue-600 font-medium transition-colors text-sm">Beranda</a>
-                                <a href="#fitur" className="text-gray-600 hover:text-blue-600 font-medium transition-colors text-sm">Fitur</a>
-                                <a href="#cuaca" className="text-gray-600 hover:text-blue-600 font-medium transition-colors text-sm">Cuaca</a>
-                                <a href="#tentang" className="text-gray-600 hover:text-blue-600 font-medium transition-colors text-sm">Tentang</a>
-                                <a href="#alat" className="text-gray-600 hover:text-blue-600 font-medium transition-colors text-sm">Alat BMKG</a>
-                                <a href="#faq" className="text-gray-600 hover:text-blue-600 font-medium transition-colors text-sm">FAQ</a>
-                                <Link
-                                    href="/login"
-                                    className="border border-blue-500 text-blue-600 hover:bg-blue-50 px-4 py-1.5 rounded-full text-xs font-semibold transition-colors"
-                                >
-                                    Admin
-                                </Link>
-                                <Link
-                                    href="/virtual-tour"
-                                    className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-full font-semibold shadow-md transition-all hover:scale-105 text-sm flex items-center gap-1.5"
-                                >
-                                    <span>🌐</span>
-                                    <span>Virtual Tour 360°</span>
-                                </Link>
-                            </div>
-                        </div>
-                    </div>
-                </nav>
+                <Navbar />
 
                 {/* Hero Section */}
                 <section id="beranda" className="pt-28 pb-16 md:pt-36 md:pb-24 lg:pt-40 lg:pb-28 bg-gradient-to-br from-blue-950 via-blue-900 to-indigo-900 text-white relative overflow-hidden">
@@ -157,20 +125,57 @@ export default function Welcome({ contents = {}, instruments = [] }) {
                             {c('hero_subtitle', 'Platform edukasi digital yang memberikan pengalaman imersif untuk mengeksplorasi berbagai instrumen meteorologi, klimatologi, dan geofisika.')}
                         </p>
                         <div className="flex flex-col sm:flex-row justify-center gap-4">
-                            <Link
-                                href="/informasi-alat"
-                                className="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-bold py-3.5 px-8 rounded-full shadow-xl transition-transform transform hover:-translate-y-0.5 text-base flex items-center justify-center gap-2 border border-blue-300/30"
-                            >
-                                <span>📖</span>
-                                <span>Jelajahi Katalog Alat</span>
-                            </Link>
-                            <a
-                                href="#cuaca"
-                                className="bg-white/10 hover:bg-white/20 text-white border border-white/20 font-semibold py-3.5 px-8 rounded-full transition-colors text-base backdrop-blur-xs flex items-center justify-center gap-2"
-                            >
-                                <span>🌦️</span>
-                                <span>Pantau Cuaca Stasiun</span>
-                            </a>
+                            {(() => {
+                                const btn1Text = c('hero_cta_explore', 'Mulai Eksplorasi 360°');
+                                const btn1Url = c('hero_cta_explore_url', '/virtual-tour');
+                                const isBtn1Anchor = btn1Url.startsWith('http') || btn1Url.startsWith('#');
+                                if (!btn1Text) return null;
+
+                                const btnClass = "bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-bold py-3.5 px-8 rounded-full shadow-xl transition-transform transform hover:-translate-y-0.5 text-base flex items-center justify-center gap-2 border border-blue-300/30";
+
+                                return isBtn1Anchor ? (
+                                    <a
+                                        href={btn1Url}
+                                        target={btn1Url.startsWith('http') ? '_blank' : undefined}
+                                        rel={btn1Url.startsWith('http') ? 'noopener noreferrer' : undefined}
+                                        className={btnClass}
+                                    >
+                                        <span>🌐</span>
+                                        <span>{btn1Text}</span>
+                                    </a>
+                                ) : (
+                                    <Link href={btn1Url} className={btnClass}>
+                                        <span>🌐</span>
+                                        <span>{btn1Text}</span>
+                                    </Link>
+                                );
+                            })()}
+
+                            {(() => {
+                                const btn2Text = c('hero_cta_about', 'Pelajari Lebih Lanjut');
+                                const btn2Url = c('hero_cta_about_url', '#tentang');
+                                const isBtn2Anchor = btn2Url.startsWith('http') || btn2Url.startsWith('#');
+                                if (!btn2Text) return null;
+
+                                const btnClass = "bg-white/10 hover:bg-white/20 text-white border border-white/20 font-semibold py-3.5 px-8 rounded-full transition-colors text-base backdrop-blur-xs flex items-center justify-center gap-2";
+
+                                return isBtn2Anchor ? (
+                                    <a
+                                        href={btn2Url}
+                                        target={btn2Url.startsWith('http') ? '_blank' : undefined}
+                                        rel={btn2Url.startsWith('http') ? 'noopener noreferrer' : undefined}
+                                        className={btnClass}
+                                    >
+                                        <span>📖</span>
+                                        <span>{btn2Text}</span>
+                                    </a>
+                                ) : (
+                                    <Link href={btn2Url} className={btnClass}>
+                                        <span>📖</span>
+                                        <span>{btn2Text}</span>
+                                    </Link>
+                                );
+                            })()}
                         </div>
                     </div>
                 </section>
@@ -215,13 +220,28 @@ export default function Welcome({ contents = {}, instruments = [] }) {
                                 {c('teaser_desc', 'Rasakan pengalaman berkeliling di area terbuka Stasiun BMKG. Temukan letak setiap instrumen cuaca, amati fisiknya, dan akses panduan suara secara interaktif.')}
                             </p>
                             <div>
-                                <Link
-                                    href="/virtual-tour"
-                                    className="inline-flex items-center justify-center gap-2 w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-3.5 rounded-2xl shadow-lg shadow-blue-500/25 transition-all hover:scale-102 text-sm"
-                                >
-                                    <span>{c('teaser_button', 'Buka Virtual Tour Penuh')}</span>
-                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-                                </Link>
+                                {(() => {
+                                    const teaserUrl = c('teaser_button_url', '/virtual-tour');
+                                    const isAnchor = teaserUrl.startsWith('http') || teaserUrl.startsWith('#');
+                                    const btnClass = "inline-flex items-center justify-center gap-2 w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-3.5 rounded-2xl shadow-lg shadow-blue-500/25 transition-all hover:scale-102 text-sm";
+
+                                    return isAnchor ? (
+                                        <a
+                                            href={teaserUrl}
+                                            target={teaserUrl.startsWith('http') ? '_blank' : undefined}
+                                            rel={teaserUrl.startsWith('http') ? 'noopener noreferrer' : undefined}
+                                            className={btnClass}
+                                        >
+                                            <span>{c('teaser_button', 'Buka Virtual Tour Penuh')}</span>
+                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                                        </a>
+                                    ) : (
+                                        <Link href={teaserUrl} className={btnClass}>
+                                            <span>{c('teaser_button', 'Buka Virtual Tour Penuh')}</span>
+                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                                        </Link>
+                                    );
+                                })()}
                             </div>
                         </div>
                     </div>
@@ -494,47 +514,7 @@ export default function Welcome({ contents = {}, instruments = [] }) {
                 </section>
 
                 {/* Footer */}
-                <footer className="bg-gray-900 text-gray-300 py-12 mt-auto">
-                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-3 gap-8">
-                        <div>
-                            <div className="flex items-center gap-3 mb-4">
-                                <img src="/images/logo-bmkg.png" alt="Logo BMKG" className="h-10 w-auto" />
-                                <span className="font-extrabold text-2xl text-white tracking-tight">TamanAlat<span className="text-blue-500">BMKG</span></span>
-                            </div>
-                            <p className="text-gray-400 text-sm leading-relaxed">{c('footer_tagline', 'Menyajikan informasi instrumen klimatologi dan meteorologi yang akurat dan mudah diakses untuk seluruh kalangan.')}</p>
-                        </div>
-                        <div>
-                            <h4 className="text-white font-semibold mb-4">Tautan Cepat</h4>
-                            <ul className="space-y-2 text-sm">
-                                <li><a href="#beranda" className="hover:text-white transition-colors">Beranda</a></li>
-                                <li><a href="#fitur" className="hover:text-white transition-colors">Fitur Unggulan</a></li>
-                                <li><a href="#tentang" className="hover:text-white transition-colors">Tentang Kami</a></li>
-                                <li><Link href="/informasi-alat" className="hover:text-white transition-colors">Informasi Alat</Link></li>
-                                <li><Link href="/virtual-tour" className="hover:text-white transition-colors">Virtual Tour 360°</Link></li>
-                                <li><a href="#faq" className="hover:text-white transition-colors">FAQ</a></li>
-                            </ul>
-                        </div>
-                        <div>
-                            <h4 className="text-white font-semibold mb-4">Hubungi Kami</h4>
-                            <p className="text-sm text-gray-400 leading-relaxed">
-                                <a
-                                    href={footerMapUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    title="Buka di Google Maps"
-                                    className="inline-flex items-start gap-1 hover:text-white underline decoration-dotted underline-offset-2 transition-colors"
-                                >
-                                    <svg className="w-4 h-4 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 21s-6-5.686-6-10a6 6 0 1112 0c0 4.314-6 10-6 10z" /><circle cx="12" cy="11" r="2" strokeWidth="2" /></svg>
-                                    <span>{footerAddress}</span>
-                                </a>
-                                <br />Email: {c('footer_email', 'info@bmkg.go.id')}<br />Telp: {c('footer_phone', '+62 21 1234 5678')}
-                            </p>
-                        </div>
-                    </div>
-                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 pt-8 border-t border-gray-800 text-sm text-center text-gray-500">
-                        &copy; 2026 Taman Alat Virtual Tour BMKG. Hak cipta dilindungi undang-undang.
-                    </div>
-                </footer>
+                <Footer contents={contents} />
             </div>
         </>
     );

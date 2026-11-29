@@ -28,7 +28,13 @@ class InstrumentController extends Controller
                 $query->where('status', $status);
             })
             ->orderBy('id', 'desc')
-            ->get();
+            ->get()
+            ->map(function ($inst) {
+                if ($inst->image_path && !str_starts_with($inst->image_path, 'http') && !str_starts_with($inst->image_path, '/')) {
+                    $inst->image_path = Storage::disk('public')->url($inst->image_path);
+                }
+                return $inst;
+            });
 
         return Inertia::render('Admin/Instruments', [
             'instruments' => $instruments,
@@ -47,9 +53,6 @@ class InstrumentController extends Controller
         if ($request->hasFile('image_path')) {
             $data['image_path'] = $request->file('image_path')->store('instruments', 'public');
         }
-        if ($request->hasFile('audio_path')) {
-            $data['audio_path'] = $request->file('audio_path')->store('instruments/audio', 'public');
-        }
 
         $instrument = Instrument::create($data);
 
@@ -65,10 +68,6 @@ class InstrumentController extends Controller
         if ($request->hasFile('image_path')) {
             $this->deleteStoredFile($instrument->image_path);
             $data['image_path'] = $request->file('image_path')->store('instruments', 'public');
-        }
-        if ($request->hasFile('audio_path')) {
-            $this->deleteStoredFile($instrument->audio_path);
-            $data['audio_path'] = $request->file('audio_path')->store('instruments/audio', 'public');
         }
 
         $instrument->update($data);
@@ -103,18 +102,37 @@ class InstrumentController extends Controller
 
     protected function validateData(Request $request): array
     {
-        return $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
             'function' => 'nullable|string',
             'working_principle' => 'nullable|string',
+            'guide_title' => 'nullable|string|max:255',
+            'observer_tips' => 'nullable|string',
+            'simulation_steps' => 'nullable',
+            'measurement_parameters' => 'nullable',
             'category' => 'nullable|string|max:255',
             'status' => 'nullable|in:aktif,nonaktif',
             'pitch' => 'nullable|numeric',
             'yaw' => 'nullable|numeric',
-            'image_path' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:5120',
-            'audio_path' => 'nullable|file|mimes:mp3,wav,ogg,m4a|max:20480',
+            'image_path' => 'nullable|file|mimes:jpeg,png,jpg,gif,webp,mp4,webm,mov,ogg|max:20480',
         ]);
+
+        if (isset($validated['simulation_steps']) && is_string($validated['simulation_steps'])) {
+            $decoded = json_decode($validated['simulation_steps'], true);
+            if (json_last_error() === JSON_ERROR_NONE) {
+                $validated['simulation_steps'] = $decoded;
+            }
+        }
+
+        if (isset($validated['measurement_parameters']) && is_string($validated['measurement_parameters'])) {
+            $decoded = json_decode($validated['measurement_parameters'], true);
+            if (json_last_error() === JSON_ERROR_NONE) {
+                $validated['measurement_parameters'] = $decoded;
+            }
+        }
+
+        return $validated;
     }
 
     protected function deleteStoredFile(?string $path): void

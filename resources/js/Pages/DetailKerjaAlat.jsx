@@ -1,5 +1,7 @@
 ﻿import React from 'react';
 import { Head, Link } from '@inertiajs/react';
+import Navbar from '@/Components/Navbar';
+import Footer from '@/Components/Footer';
 import { getPedomanAlat } from '@/Data/simulasiPedomanData';
 import SimulasiSangkarMeteorologi from '@/Components/SimulasiAlat/SimulasiSangkarMeteorologi';
 import SimulasiPsychrometerStandar from '@/Components/SimulasiAlat/SimulasiPsychrometerStandar';
@@ -24,8 +26,21 @@ export default function DetailKerjaAlat({ instrument = null, instruments = [] })
         yaw: -36.3,
     };
 
-    // Data pedoman & alur simulasi lengkap
-    const pedoman = getPedomanAlat(activeInstrument.name);
+    // Data pedoman & alur simulasi lengkap (dengan fallback dinamis dari CMS database)
+    const defaultPedoman = getPedomanAlat(activeInstrument.name);
+    const pedoman = {
+        judul: activeInstrument.guide_title || defaultPedoman?.judul || `Panduan & Simulasi ${activeInstrument.name}`,
+        kategori: activeInstrument.category || defaultPedoman?.kategori || 'Meteorologi BMKG',
+        ringkasan: activeInstrument.function || defaultPedoman?.ringkasan || 'Instrumen observasi meteorologi dan klimatologi terstandar BMKG.',
+        prinsipKerja: activeInstrument.working_principle || defaultPedoman?.prinsipKerja || 'Mekanisme kerja terstandar WMO dan BMKG.',
+        tipsObserver: activeInstrument.observer_tips || defaultPedoman?.tipsObserver || 'Lakukan pengamatan secara teratur sesuai standar baku operasional observer BMKG.',
+        alurSimulasi: (activeInstrument.simulation_steps && activeInstrument.simulation_steps.length > 0)
+            ? activeInstrument.simulation_steps
+            : (defaultPedoman?.alurSimulasi || []),
+        parameterUtama: (activeInstrument.measurement_parameters && activeInstrument.measurement_parameters.length > 0)
+            ? activeInstrument.measurement_parameters
+            : (defaultPedoman?.parameterUtama || []),
+    };
 
     // Coordinate formatting
     const getCoordinateText = (inst) => {
@@ -83,67 +98,7 @@ export default function DetailKerjaAlat({ instrument = null, instruments = [] })
 
             <div className="min-h-screen bg-[#f8fafc] flex flex-col font-sans text-slate-800 antialiased selection:bg-blue-600 selection:text-white">
                 {/* 1. Top Navbar */}
-                <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
-                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-                        {/* Left: Brand */}
-                        <div className="flex items-center gap-3">
-                            <Link href="/" className="flex items-center gap-3 group">
-                                <img
-                                    src="/images/bmkg_logo.png"
-                                    alt="BMKG Logo"
-                                    className="h-9 w-auto object-contain transition-transform group-hover:scale-105"
-                                    onError={(e) => { e.target.style.display = 'none'; }}
-                                />
-                                <div className="h-7 w-[1px] bg-slate-300 mx-1 hidden sm:block"></div>
-                                <div>
-                                    <div className="font-extrabold text-slate-900 tracking-tight text-base sm:text-lg leading-none">
-                                        TamanAlat<span className="text-blue-600">BMKG</span>
-                                    </div>
-                                    <div className="text-[9px] font-bold text-slate-400 tracking-widest uppercase mt-0.5">
-                                        PUSAT INFORMASI OBSERVASI
-                                    </div>
-                                </div>
-                            </Link>
-                        </div>
-
-                        {/* Right: Quick Links */}
-                        {/* <div className="flex items-center gap-2 sm:gap-4"> */}
-                            {/* <Link
-                                href={`/informasi-alat?id=${activeInstrument.id}`}
-                                className="inline-flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold px-3.5 py-2 rounded-xl text-xs sm:text-sm transition-all border border-blue-200"
-                            >
-                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                                </svg>
-                                <span>Kembali ke Informasi Alat</span>
-                            </Link> */}
-
-                            {/* <Link
-                                href="/virtual-tour"
-                                className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-xl text-xs sm:text-sm shadow-sm transition-all hover:shadow hover:-translate-y-0.5"
-                            >
-                                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7z" />
-                                    <circle cx="8" cy="12" r="2.5" />
-                                    <circle cx="16" cy="12" r="2.5" />
-                                    <path d="M10.5 12h3" />
-                                </svg>
-                                <span className="hidden sm:inline">Virtual Tour 360°</span>
-                            </Link> */}
-
-                            {/* <Link
-                                href="/"
-                                className="inline-flex items-center gap-1.5 text-slate-700 hover:text-blue-600 font-medium text-xs sm:text-sm px-2.5 py-2 transition-colors rounded-lg hover:bg-slate-100"
-                            >
-                                <svg className="w-4 h-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                                    <polyline points="9 22 9 12 15 12 15 22" />
-                                </svg>
-                                <span>Beranda</span>
-                            </Link> */}
-                        {/* </div> */}
-                    </div>
-                </header>
+                <Navbar />
 
                 {/* 2. Banner / Hero Section */}
                 <section className="bg-gradient-to-r from-blue-700 via-blue-600 to-blue-800 text-white pt-7 pb-20 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
@@ -471,16 +426,7 @@ export default function DetailKerjaAlat({ instrument = null, instruments = [] })
                 </main>
 
                 {/* 4. Footer */}
-                <footer className="bg-[#0a192f] text-slate-400 text-xs py-6 border-t border-slate-800 mt-auto">
-                    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-                        <div>
-                            <span className="font-bold text-white">Taman Alat BMKG</span> &bull; Edukasi Meteorologi, Klimatologi, dan Geofisika
-                        </div>
-                        <div>
-                            &copy; 2025 BMKG. Hak cipta dilindungi undang-undang.
-                        </div>
-                    </div>
-                </footer>
+                <Footer />
             </div>
         </>
     );
