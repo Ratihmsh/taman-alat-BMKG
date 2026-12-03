@@ -2,6 +2,86 @@ import AdminLayout from '@/Layouts/AdminLayout';
 import { Head, router, useForm } from '@inertiajs/react';
 import React, { useState } from 'react';
 
+const URL_OPTIONS = [
+    { label: 'Beranda (/)', value: '/' },
+    { label: 'Virtual Tour 360° (/virtual-tour)', value: '/virtual-tour' },
+    { label: 'Informasi Alat (/informasi-alat)', value: '/informasi-alat' },
+    { label: 'Simulasi & Detail Kerja Alat (/detail-kerja-alat)', value: '/detail-kerja-alat' },
+    { label: 'Section: Cuaca Terkini (/#cuaca)', value: '/#cuaca' },
+    { label: 'Section: Tentang Kami (/#tentang)', value: '/#tentang' },
+    { label: 'Section: Fitur Unggulan (/#fitur)', value: '/#fitur' },
+    { label: 'Section: Katalog Alat (/#alat)', value: '/#alat' },
+    { label: 'Section: FAQ & Bantuan (/#faq)', value: '/#faq' },
+    { label: 'Portal Admin (/login)', value: '/login' },
+];
+
+function UrlSelectInput({ value, onChange, placeholder = 'Pilih rute atau ketik URL kustom...' }) {
+    const isPredefined = URL_OPTIONS.some(opt => opt.value === value);
+    const [isCustom, setIsCustom] = useState(!isPredefined && Boolean(value));
+
+    const handleSelectChange = (e) => {
+        const val = e.target.value;
+        if (val === '__custom__') {
+            setIsCustom(true);
+        } else {
+            setIsCustom(false);
+            onChange(val);
+        }
+    };
+
+    return (
+        <div className="space-y-1.5">
+            <div className="relative">
+                <select
+                    value={isCustom ? '__custom__' : (value || '/')}
+                    onChange={handleSelectChange}
+                    className="w-full border border-gray-300 rounded-xl px-3.5 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 font-medium text-gray-700 appearance-none pr-8 cursor-pointer"
+                >
+                    <optgroup label="Rute Halaman & Bagian Website">
+                        {URL_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                                {opt.label}
+                            </option>
+                        ))}
+                    </optgroup>
+                    <optgroup label="Lainnya">
+                        <option value="__custom__">✏️ URL / Tautan Kustom (Ketik Manual)...</option>
+                    </optgroup>
+                </select>
+                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-gray-500">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                    </svg>
+                </div>
+            </div>
+
+            {isCustom && (
+                <div className="flex items-center gap-1.5">
+                    <input
+                        type="text"
+                        value={value ?? ''}
+                        onChange={(e) => onChange(e.target.value)}
+                        placeholder={placeholder}
+                        className="w-full border border-blue-300 rounded-xl px-3 py-1.5 text-xs bg-blue-50/30 focus:ring-2 focus:ring-blue-500 text-gray-800"
+                        autoFocus
+                    />
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setIsCustom(false);
+                            onChange('/');
+                        }}
+                        className="text-[11px] text-gray-500 hover:text-red-600 px-2 py-1.5 border border-gray-200 rounded-lg whitespace-nowrap bg-gray-50"
+                        title="Batal custom"
+                    >
+                        Pilih Preset
+                    </button>
+                </div>
+            )}
+        </div>
+    );
+}
+
 export default function PageContent({ contents = {}, features: initialFeatures = [], faqs: initialFaqs = [] }) {
     const defaultNavLinks = [
         { label: 'Beranda', url: '/' },
@@ -43,6 +123,7 @@ export default function PageContent({ contents = {}, features: initialFeatures =
         { id: 1, title: '', desc: '' },
         { id: 2, title: '', desc: '' },
         { id: 3, title: '', desc: '' },
+        { id: 4, title: '', desc: '' },
     ]);
     const [faqs, setFaqs] = useState(initialFaqs.length > 0 ? initialFaqs : [
         { id: 1, q: '', a: '' },
@@ -210,13 +291,11 @@ export default function PageContent({ contents = {}, features: initialFeatures =
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">URL Tujuan Tombol 1</label>
-                                <input
-                                    type="text"
-                                    value={contentsState.hero_cta_explore_url ?? ''}
-                                    onChange={(e) => updateContent('hero_cta_explore_url', e.target.value)}
-                                    placeholder="/virtual-tour atau /informasi-alat"
-                                    className="w-full border border-gray-300 rounded-xl px-3.5 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500"
+                                <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">Pilih URL Tujuan Tombol 1</label>
+                                <UrlSelectInput
+                                    value={contentsState.hero_cta_explore_url ?? '/virtual-tour'}
+                                    onChange={(val) => updateContent('hero_cta_explore_url', val)}
+                                    placeholder="Ketik URL tujuan..."
                                 />
                             </div>
                         </div>
@@ -237,13 +316,11 @@ export default function PageContent({ contents = {}, features: initialFeatures =
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">URL Tujuan Tombol 2</label>
-                                <input
-                                    type="text"
-                                    value={contentsState.hero_cta_about_url ?? ''}
-                                    onChange={(e) => updateContent('hero_cta_about_url', e.target.value)}
-                                    placeholder="#tentang atau /informasi-alat"
-                                    className="w-full border border-gray-300 rounded-xl px-3.5 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500"
+                                <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">Pilih URL Tujuan Tombol 2</label>
+                                <UrlSelectInput
+                                    value={contentsState.hero_cta_about_url ?? '/#tentang'}
+                                    onChange={(val) => updateContent('hero_cta_about_url', val)}
+                                    placeholder="Ketik URL tujuan..."
                                 />
                             </div>
                         </div>
@@ -280,13 +357,11 @@ export default function PageContent({ contents = {}, features: initialFeatures =
                             />
                         </div>
                         <div>
-                            <label className="block text-xs font-semibold text-gray-700 uppercase mb-1.5">URL Tombol CTA</label>
-                            <input
-                                type="text"
-                                value={contentsState.teaser_button_url ?? ''}
-                                onChange={(e) => updateContent('teaser_button_url', e.target.value)}
-                                className="w-full border border-gray-300 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500"
-                                placeholder="/virtual-tour"
+                            <label className="block text-xs font-semibold text-gray-700 uppercase mb-1.5">Pilih URL Tombol CTA</label>
+                            <UrlSelectInput
+                                value={contentsState.teaser_button_url ?? '/virtual-tour'}
+                                onChange={(val) => updateContent('teaser_button_url', val)}
+                                placeholder="Ketik URL tujuan..."
                             />
                         </div>
                         <div className="sm:col-span-2">
@@ -651,42 +726,53 @@ export default function PageContent({ contents = {}, features: initialFeatures =
                         </div>
                         <div className="space-y-2.5">
                             <label className="block text-xs font-semibold text-gray-700 uppercase">
-                                Daftar Tautan Halaman & Layanan (Teks Label & URL)
+                                Daftar Tautan Halaman & Layanan (Teks Label & Pilihan URL)
                             </label>
                             {navLinks.map((item, idx) => {
                                 const isDuplicate = navLinks.findIndex(l => l.url && item.url && l.url.trim().toLowerCase() === item.url.trim().toLowerCase()) < idx;
                                 return (
-                                    <div key={idx} className={`flex items-center gap-2 p-2.5 rounded-xl border ${isDuplicate ? 'bg-amber-50/60 border-amber-300' : 'bg-white border-gray-200'}`}>
-                                        <span className="text-xs font-bold text-gray-400 w-5 text-center">{idx + 1}.</span>
-                                        <input
-                                            type="text"
-                                            value={item.label}
-                                            onChange={(e) => handleNavLinkChange(idx, 'label', e.target.value)}
-                                            placeholder="Label (contoh: Beranda)"
-                                            className="w-1/3 border border-gray-300 rounded-lg px-3 py-1.5 text-xs focus:ring-2 focus:ring-blue-500"
-                                        />
-                                        <input
-                                            type="text"
-                                            value={item.url}
-                                            onChange={(e) => handleNavLinkChange(idx, 'url', e.target.value)}
-                                            placeholder="URL tujuan (contoh: / atau /virtual-tour)"
-                                            className="flex-1 border border-gray-300 rounded-lg px-3 py-1.5 text-xs focus:ring-2 focus:ring-blue-500"
-                                        />
-                                        {isDuplicate && (
-                                            <span className="text-[10px] font-semibold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md whitespace-nowrap">
-                                                URL Duplikat (disembunyikan otomatis)
+                                    <div key={idx} className={`p-3 rounded-xl border space-y-2 ${isDuplicate ? 'bg-amber-50/60 border-amber-300' : 'bg-white border-gray-200'}`}>
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-xs font-bold text-gray-500 flex items-center gap-1.5">
+                                                <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 text-[10px] flex items-center justify-center font-extrabold">{idx + 1}</span>
+                                                Tautan Navigasi #{idx + 1}
                                             </span>
-                                        )}
-                                        {navLinks.length > 1 && (
-                                            <button
-                                                type="button"
-                                                onClick={() => removeNavLink(idx)}
-                                                className="text-red-500 hover:text-red-700 p-1 rounded hover:bg-red-50 transition-colors"
-                                                title="Hapus baris"
-                                            >
-                                                ✕
-                                            </button>
-                                        )}
+                                            {isDuplicate && (
+                                                <span className="text-[10px] font-semibold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md whitespace-nowrap">
+                                                    URL Duplikat (disembunyikan otomatis)
+                                                </span>
+                                            )}
+                                            {navLinks.length > 1 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => removeNavLink(idx)}
+                                                    className="text-red-500 hover:text-red-700 text-xs font-semibold px-2 py-0.5 rounded hover:bg-red-50 transition-colors flex items-center gap-1 cursor-pointer"
+                                                    title="Hapus tautan ini"
+                                                >
+                                                    <span>✕</span> Hapus
+                                                </button>
+                                            )}
+                                        </div>
+                                        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-start">
+                                            <div className="sm:col-span-5">
+                                                <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Label Menu</label>
+                                                <input
+                                                    type="text"
+                                                    value={item.label}
+                                                    onChange={(e) => handleNavLinkChange(idx, 'label', e.target.value)}
+                                                    placeholder="Label (contoh: Beranda)"
+                                                    className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-xs focus:ring-2 focus:ring-blue-500 bg-white"
+                                                />
+                                            </div>
+                                            <div className="sm:col-span-7">
+                                                <label className="block text-[11px] font-medium text-gray-500 mb-0.5">URL Tujuan</label>
+                                                <UrlSelectInput
+                                                    value={item.url}
+                                                    onChange={(val) => handleNavLinkChange(idx, 'url', val)}
+                                                    placeholder="Pilih rute atau ketik URL kustom..."
+                                                />
+                                            </div>
+                                        </div>
                                     </div>
                                 );
                             })}

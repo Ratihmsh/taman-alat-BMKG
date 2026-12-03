@@ -1,6 +1,8 @@
 import AdminLayout from '@/Layouts/AdminLayout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import InstrumentQrCard from '@/Components/InstrumentQrCard';
+import BatchQrModal from '@/Components/BatchQrModal';
 
 const categories = ['Meteorologi', 'Klimatologi', 'Geofisika'];
 
@@ -10,6 +12,9 @@ export default function Instruments({ instruments, filters }) {
     const [activeTab, setActiveTab] = useState('umum'); // 'umum' | 'pedoman' | 'langkah' | 'parameter'
     const [filePreview, setFilePreview] = useState(null);
     const [previewType, setPreviewType] = useState(null); // 'image' | 'video'
+    const [audioPreview, setAudioPreview] = useState(null);
+    const [selectedQrInstrument, setSelectedQrInstrument] = useState(null);
+    const [showBatchQr, setShowBatchQr] = useState(false);
 
     const isVideoMedia = (path) => {
         if (!path) return false;
@@ -30,6 +35,8 @@ export default function Instruments({ instruments, filters }) {
         pitch: '',
         yaw: '',
         image_path: null,
+        audio_path: null,
+        remove_audio: false,
     });
 
     const openCreate = () => {
@@ -37,6 +44,7 @@ export default function Instruments({ instruments, filters }) {
         setActiveTab('umum');
         setFilePreview(null);
         setPreviewType(null);
+        setAudioPreview(null);
         reset();
         setShowModal(true);
     };
@@ -51,6 +59,7 @@ export default function Instruments({ instruments, filters }) {
             setFilePreview(null);
             setPreviewType(null);
         }
+        setAudioPreview(instrument.audio_path || null);
         setData({
             name: instrument.name,
             description: instrument.description ?? '',
@@ -65,6 +74,8 @@ export default function Instruments({ instruments, filters }) {
             pitch: instrument.pitch ?? '',
             yaw: instrument.yaw ?? '',
             image_path: null,
+            audio_path: null,
+            remove_audio: false,
         });
         setShowModal(true);
     };
@@ -80,15 +91,42 @@ export default function Instruments({ instruments, filters }) {
         setFilePreview(URL.createObjectURL(file));
     };
 
+    const handleAudioChange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        setData((prev) => ({
+            ...prev,
+            audio_path: file,
+            remove_audio: false,
+        }));
+        setAudioPreview(URL.createObjectURL(file));
+    };
+
+    const handleRemoveAudio = () => {
+        setData((prev) => ({
+            ...prev,
+            audio_path: null,
+            remove_audio: true,
+        }));
+        setAudioPreview(null);
+    };
+
     const submit = (e) => {
         e.preventDefault();
         if (editing) {
             // Use router.post with _method: 'put' when uploading files with Inertia
-            if (data.image_path instanceof File) {
-                router.post(`/admin/instruments/${editing.id}`, {
-                    _method: 'put',
+            if (data.image_path instanceof File || data.audio_path instanceof File) {
+                const payload = {
                     ...data,
-                }, {
+                    _method: 'put',
+                    simulation_steps: JSON.stringify(data.simulation_steps || []),
+                    measurement_parameters: JSON.stringify(data.measurement_parameters || []),
+                };
+                if (!(payload.image_path instanceof File)) delete payload.image_path;
+                if (!(payload.audio_path instanceof File)) delete payload.audio_path;
+
+                router.post(`/admin/instruments/${editing.id}`, payload, {
                     forceFormData: true,
                     onSuccess: () => setShowModal(false),
                 });
@@ -98,7 +136,15 @@ export default function Instruments({ instruments, filters }) {
                 });
             }
         } else {
-            post('/admin/instruments', {
+            const payload = {
+                ...data,
+                simulation_steps: JSON.stringify(data.simulation_steps || []),
+                measurement_parameters: JSON.stringify(data.measurement_parameters || []),
+            };
+            if (!(payload.image_path instanceof File)) delete payload.image_path;
+            if (!(payload.audio_path instanceof File)) delete payload.audio_path;
+
+            router.post('/admin/instruments', payload, {
                 forceFormData: true,
                 onSuccess: () => setShowModal(false),
             });
@@ -116,10 +162,24 @@ export default function Instruments({ instruments, filters }) {
                     <h1 className="text-2xl font-bold text-gray-900">Manajemen Data Alat</h1>
                     <p className="text-gray-500 text-sm mt-1">Kelola data informasi, media foto/audio, serta koordinat titik Virtual Tour 360° instrumen BMKG.</p>
                 </div>
-                {/* <div className="inline-flex items-center gap-2 bg-blue-50 border border-blue-200 text-blue-800 text-xs px-3.5 py-2 rounded-xl font-medium shadow-2xs">
-                    <span className="text-base">🛡️</span>
-                    <span>10 Alat Master (Terintegrasi Lab & Virtual Tour 360°)</span>
-                </div> */}
+                <div className="flex items-center gap-3">
+                    {/* <button
+                        type="button"
+                        onClick={() => setShowBatchQr(true)}
+                        className="inline-flex items-center gap-2 bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs px-3.5 py-2.5 rounded-xl font-bold shadow-2xs transition cursor-pointer"
+                    >
+                        <span>🖨️</span>
+                        <span>Cetak Batch QR Code</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={openCreate}
+                        className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-xs px-4 py-2.5 rounded-xl font-bold shadow-sm transition cursor-pointer"
+                    >
+                        <span>➕</span>
+                        <span>Tambah Alat</span>
+                    </button> */}
+                </div>
             </div>
 
             <div className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
@@ -142,9 +202,18 @@ export default function Instruments({ instruments, filters }) {
                                 </tr>
                             ) : (
                                 instruments.map((instrument) => (
-                                    <tr key={instrument.id} className="border-t border-gray-100 hover:bg-gray-50">
+                                    <tr key={instrument.id} className={`border-t border-gray-100 hover:bg-gray-50 ${instrument.status !== 'aktif' ? 'bg-gray-50/70 opacity-75' : ''}`}>
                                         <td className="px-4 py-3">
-                                            <p className="font-semibold text-gray-900">{instrument.name}</p>
+                                            <div className="flex items-center gap-2">
+                                                <p className="font-semibold text-gray-900">{instrument.name}</p>
+                                                <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                                    instrument.status === 'aktif'
+                                                        ? 'bg-emerald-100 text-emerald-700'
+                                                        : 'bg-amber-100 text-amber-700'
+                                                }`}>
+                                                    {instrument.status === 'aktif' ? 'Aktif' : 'Nonaktif'}
+                                                </span>
+                                            </div>
                                             <p className="text-xs text-gray-500 line-clamp-1">{instrument.description}</p>
                                         </td>
                                         <td className="px-4 py-3">
@@ -182,8 +251,16 @@ export default function Instruments({ instruments, filters }) {
                                         <td className="px-4 py-3">
                                             <div className="flex items-center justify-end gap-2">
                                                 <button
+                                                    type="button"
+                                                    onClick={() => setSelectedQrInstrument(instrument)}
+                                                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors flex items-center gap-1 cursor-pointer"
+                                                    title="Lihat & Download QR Code"
+                                                >
+                                                    <span>QR Code</span>
+                                                </button>
+                                                <button
                                                     onClick={() => openEdit(instrument)}
-                                                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors"
+                                                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors cursor-pointer"
                                                 >
                                                     Edit Data
                                                 </button>
@@ -191,7 +268,7 @@ export default function Instruments({ instruments, filters }) {
                                                     href={`/admin/instruments/${instrument.id}/toggle`}
                                                     method="patch"
                                                     as="button"
-                                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                                                         instrument.status === 'aktif'
                                                             ? 'bg-amber-50 text-amber-700 hover:bg-amber-100'
                                                             : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
@@ -418,6 +495,56 @@ export default function Instruments({ instruments, filters }) {
                                             </div>
                                         )}
                                     </div>
+
+                                    {/* Upload Audio Penjelasan dengan Live Preview */}
+                                    <div className="sm:col-span-2 p-4 bg-indigo-50/60 border border-indigo-200 rounded-2xl space-y-3">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <div>
+                                                <label className="block text-sm font-bold text-gray-800">Audio Penjelasan Alat (MP3 / WAV / OGG / M4A)</label>
+                                                <p className="text-xs text-gray-500">Opsional: Unggah rekaman narasi audio penjelasan alat untuk diputar di popup Virtual Tour & Detail Alat.</p>
+                                            </div>
+                                            {audioPreview && (
+                                                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700 shrink-0">
+                                                    🔊 Audio Tersedia
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        <input
+                                            type="file"
+                                            accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac"
+                                            onChange={handleAudioChange}
+                                            className="w-full text-sm text-gray-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-indigo-600 file:text-white file:font-semibold hover:file:bg-indigo-700 cursor-pointer"
+                                        />
+                                        {errors.audio_path && <p className="text-red-500 text-xs mt-1">{errors.audio_path}</p>}
+
+                                        {audioPreview ? (
+                                            <div className="mt-2 pt-3 border-t border-indigo-200/80 space-y-2">
+                                                <div className="flex items-center justify-between">
+                                                    <span className="text-xs font-bold text-indigo-900 uppercase tracking-wider">
+                                                        Preview Audio Penjelasan:
+                                                    </span>
+                                                    <div className="flex items-center gap-3">
+                                                        <span className="text-[11px] text-indigo-500">
+                                                            {data.audio_path instanceof File ? '(File baru terpilih)' : '(Audio saat ini tersimpan)'}
+                                                        </span>
+                                                        <button
+                                                            type="button"
+                                                            onClick={handleRemoveAudio}
+                                                            className="text-xs font-semibold text-red-600 hover:text-red-800 underline cursor-pointer"
+                                                        >
+                                                            Hapus Audio
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                <audio controls src={audioPreview} className="w-full h-10" />
+                                            </div>
+                                        ) : (
+                                            <div className="p-3 rounded-xl border border-dashed border-indigo-300 text-center text-xs text-indigo-400">
+                                                Belum ada audio penjelasan yang diunggah. Anda dapat menginputkannya nanti jika file audio sudah tersedia.
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
                             )}
 
@@ -476,7 +603,7 @@ export default function Instruments({ instruments, filters }) {
 
                                     {(!data.simulation_steps || data.simulation_steps.length === 0) ? (
                                         <p className="text-xs text-gray-400 text-center py-6 bg-gray-50 rounded-xl border border-dashed border-gray-200">
-                                            Belum ada langkah simulasi kustom. Halaman Detail Kerja Alat akan menggunakan data bawaan sistem.
+                                            Belum ada langkah simulasi. Klik "+ Tambah Langkah" untuk menampilkannya di halaman Detail Kerja Alat.
                                         </p>
                                     ) : (
                                         <div className="space-y-3 max-h-[350px] overflow-y-auto pr-1">
@@ -555,7 +682,7 @@ export default function Instruments({ instruments, filters }) {
 
                                     {(!data.measurement_parameters || data.measurement_parameters.length === 0) ? (
                                         <p className="text-xs text-gray-400 text-center py-6 bg-gray-50 rounded-xl border border-dashed border-gray-200">
-                                            Belum ada parameter kustom. Halaman Detail Kerja Alat akan menggunakan data bawaan sistem.
+                                            Belum ada parameter pengukuran. Klik "+ Tambah Parameter" untuk menampilkannya di halaman Detail Kerja Alat.
                                         </p>
                                     ) : (
                                         <div className="space-y-3 max-h-[350px] overflow-y-auto pr-1">
@@ -644,6 +771,40 @@ export default function Instruments({ instruments, filters }) {
                     </div>
                 </div>
             )}
+
+            {/* Modal Single QR Code Preview & Export */}
+            {selectedQrInstrument && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+                    onClick={() => setSelectedQrInstrument(null)}
+                >
+                    <div
+                        className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-slate-50">
+                            <h3 className="text-sm font-bold text-gray-800">QR Code Alat</h3>
+                            <button
+                                type="button"
+                                onClick={() => setSelectedQrInstrument(null)}
+                                className="text-gray-400 hover:text-gray-600 text-xl font-bold cursor-pointer"
+                            >
+                                ×
+                            </button>
+                        </div>
+                        <div className="p-4">
+                            <InstrumentQrCard instrument={selectedQrInstrument} />
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Modal Batch QR Code Export & Print */}
+            <BatchQrModal
+                isOpen={showBatchQr}
+                onClose={() => setShowBatchQr(false)}
+                instruments={instruments}
+            />
         </AdminLayout>
     );
 }

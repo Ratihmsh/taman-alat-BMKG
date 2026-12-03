@@ -293,7 +293,7 @@ export default function InstrumentCarousel({ instruments = [] }) {
                                     </Link>
 
                                     <Link
-                                        href="/virtual-tour"
+                                        href={`/virtual-tour?id=${current.id}`}
                                         className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 text-slate-700 hover:text-blue-700 font-bold text-xs sm:text-sm transition-all hover:scale-[1.02] active:scale-[0.98]"
                                     >
                                         <svg className="w-4 h-4 shrink-0 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -30,9 +30,8 @@ class InstrumentController extends Controller
             ->orderBy('id', 'desc')
             ->get()
             ->map(function ($inst) {
-                if ($inst->image_path && !str_starts_with($inst->image_path, 'http') && !str_starts_with($inst->image_path, '/')) {
-                    $inst->image_path = Storage::disk('public')->url($inst->image_path);
-                }
+                $inst->image_path = Instrument::resolveStorageUrl($inst->image_path);
+                $inst->audio_path = Instrument::resolveStorageUrl($inst->audio_path);
                 return $inst;
             });
 
@@ -52,6 +51,14 @@ class InstrumentController extends Controller
 
         if ($request->hasFile('image_path')) {
             $data['image_path'] = $request->file('image_path')->store('instruments', 'public');
+        } else {
+            unset($data['image_path']);
+        }
+
+        if ($request->hasFile('audio_path')) {
+            $data['audio_path'] = $request->file('audio_path')->store('instruments/audio', 'public');
+        } else {
+            unset($data['audio_path']);
         }
 
         $instrument = Instrument::create($data);
@@ -68,6 +75,18 @@ class InstrumentController extends Controller
         if ($request->hasFile('image_path')) {
             $this->deleteStoredFile($instrument->image_path);
             $data['image_path'] = $request->file('image_path')->store('instruments', 'public');
+        } else {
+            unset($data['image_path']);
+        }
+
+        if ($request->hasFile('audio_path')) {
+            $this->deleteStoredFile($instrument->audio_path);
+            $data['audio_path'] = $request->file('audio_path')->store('instruments/audio', 'public');
+        } elseif ($request->boolean('remove_audio')) {
+            $this->deleteStoredFile($instrument->audio_path);
+            $data['audio_path'] = null;
+        } else {
+            unset($data['audio_path']);
         }
 
         $instrument->update($data);
@@ -116,6 +135,7 @@ class InstrumentController extends Controller
             'pitch' => 'nullable|numeric',
             'yaw' => 'nullable|numeric',
             'image_path' => 'nullable|file|mimes:jpeg,png,jpg,gif,webp,mp4,webm,mov,ogg|max:20480',
+            'audio_path' => 'nullable|file|mimes:mp3,wav,ogg,m4a,aac,mpga,webm|max:20480',
         ]);
 
         if (isset($validated['simulation_steps']) && is_string($validated['simulation_steps'])) {

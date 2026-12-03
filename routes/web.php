@@ -14,20 +14,11 @@ use Inertia\Inertia;
 Route::get('/', function () {
     $contents = \App\Models\PageContent::all()->pluck('value', 'key');
 
-    $instruments = \App\Models\Instrument::where('status', 'aktif')
+    $instruments = \App\Models\Instrument::active()
         ->orderBy('id')
         ->limit(10)
         ->get()
         ->map(function ($instrument) {
-            $imageUrl = null;
-            if ($instrument->image_path) {
-                if (\Illuminate\Support\Str::startsWith($instrument->image_path, ['http://', 'https://', '/'])) {
-                    $imageUrl = $instrument->image_path;
-                } else {
-                    $imageUrl = \Illuminate\Support\Facades\Storage::disk('public')->url($instrument->image_path);
-                }
-            }
-
             return [
                 'id' => $instrument->id,
                 'name' => $instrument->name,
@@ -35,11 +26,11 @@ Route::get('/', function () {
                 'description' => $instrument->description,
                 'function' => $instrument->function,
                 'working_principle' => $instrument->working_principle,
-                'image_url' => $imageUrl,
+                'image_url' => \App\Models\Instrument::resolveStorageUrl($instrument->image_path),
             ];
         });
 
-    \App\Models\PageVisit::create(['page' => '/']);
+    \App\Models\PageVisit::recordUnique('/');
 
     return Inertia::render('Welcome', [
         'canLogin' => Route::has('login'),
@@ -58,15 +49,18 @@ Route::get('/virtual-tour', function () {
         ->first();
 
     if ($spot && $spot->image_path) {
-        if (!\Illuminate\Support\Str::startsWith($spot->image_path, ['http://', 'https://', '/'])) {
-            $spot->image_path = \Illuminate\Support\Facades\Storage::disk('public')->url($spot->image_path);
-        }
+        $spot->image_path = \App\Models\Instrument::resolveStorageUrl($spot->image_path);
     }
 
-    \App\Models\PageVisit::create(['page' => '/virtual-tour']);
+    $instruments = \App\Models\Instrument::getActiveWithResolvedMedia();
+
+    \App\Models\PageVisit::recordUnique('/virtual-tour');
 
     return Inertia::render('VirtualTour', [
         'tourSpot' => $spot,
+        'initialInstruments' => $instruments,
+        'focusInstrumentId' => request()->query('id') ? (int) request()->query('id') : null,
+        'openPopup' => request()->boolean('popup'),
     ]);
 });
 
@@ -78,6 +72,7 @@ Route::get('/virtual-tour', function () {
 
 Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/visits-by-date', [AdminDashboardController::class, 'visitsByDate'])->name('visits-by-date');
 
     Route::get('instruments', [AdminInstrumentController::class, 'index'])->name('instruments');
     Route::post('instruments', [AdminInstrumentController::class, 'store']);
@@ -99,13 +94,16 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
 
     Route::get('users', [AdminUserController::class, 'index'])->name('users');
     Route::post('users', [AdminUserController::class, 'store']);
+    Route::put('users/{user}', [AdminUserController::class, 'update']);
     Route::delete('users/{user}', [AdminUserController::class, 'destroy']);
     Route::patch('users/{user}/role', [AdminUserController::class, 'updateRole']);
     Route::post('users/{user}/reset-password', [AdminUserController::class, 'resetPassword']);
+    Route::put('profile', [AdminUserController::class, 'updateProfile'])->name('profile.update');
+    Route::put('profile/password', [AdminUserController::class, 'updatePassword'])->name('profile.password');
 });
 
 Route::get('/informasi-alat', function (\Illuminate\Http\Request $request) {
-    $instruments = \App\Models\Instrument::all();
+    $instruments = \App\Models\Instrument::getActiveWithResolvedMedia();
     return Inertia::render('InformasiAlat', [
         'instruments' => $instruments,
         'selectedId' => $request->query('id') ? (int) $request->query('id') : null,
@@ -113,7 +111,7 @@ Route::get('/informasi-alat', function (\Illuminate\Http\Request $request) {
 })->name('informasi-alat');
 
 Route::get('/informasi-alat/{id}', function ($id) {
-    $instruments = \App\Models\Instrument::all();
+    $instruments = \App\Models\Instrument::getActiveWithResolvedMedia();
     return Inertia::render('InformasiAlat', [
         'instruments' => $instruments,
         'selectedId' => (int) $id,
@@ -121,9 +119,9 @@ Route::get('/informasi-alat/{id}', function ($id) {
 });
 
 Route::get('/detail-kerja-alat', function (\Illuminate\Http\Request $request) {
-    $instruments = \App\Models\Instrument::all();
+    $instruments = \App\Models\Instrument::getActiveWithResolvedMedia();
     $id = $request->query('id') ? (int) $request->query('id') : null;
-    $instrument = $id ? \App\Models\Instrument::find($id) : $instruments->first();
+    $instrument = $id ? $instruments->firstWhere('id', $id) : $instruments->first();
 
     return Inertia::render('DetailKerjaAlat', [
         'instrument' => $instrument ?: $instruments->first(),
@@ -132,8 +130,8 @@ Route::get('/detail-kerja-alat', function (\Illuminate\Http\Request $request) {
 })->name('detail-kerja-alat');
 
 Route::get('/detail-kerja-alat/{id}', function ($id) {
-    $instruments = \App\Models\Instrument::all();
-    $instrument = \App\Models\Instrument::find((int) $id) ?: $instruments->first();
+    $instruments = \App\Models\Instrument::getActiveWithResolvedMedia();
+    $instrument = $instruments->firstWhere('id', (int) $id) ?: $instruments->first();
 
     return Inertia::render('DetailKerjaAlat', [
         'instrument' => $instrument ?: $instruments->first(),

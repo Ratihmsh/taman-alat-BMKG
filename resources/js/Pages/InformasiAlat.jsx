@@ -402,7 +402,7 @@ export default function InformasiAlat({ instruments = [], selectedId = null }) {
                                             </Link>
 
                                             <Link
-                                                href="/virtual-tour"
+                                                href={`/virtual-tour?id=${activeInstrument.id}`}
                                                 className="w-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold py-2.5 px-5 rounded-xl flex items-center justify-center gap-2 transition-all text-xs cursor-pointer"
                                             >
                                                 <svg className="w-3.5 h-3.5 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -418,9 +418,15 @@ export default function InformasiAlat({ instruments = [], selectedId = null }) {
                                 </div>
                             </div>
                         </div>
-                    ) : null}
+                    ) : (
+                        <div className="bg-white rounded-3xl shadow-xl shadow-slate-200/80 border border-slate-100 p-10 text-center">
+                            <p className="text-slate-700 font-bold text-lg">Belum ada alat yang aktif.</p>
+                            <p className="text-slate-400 text-sm mt-1">Data instrumen sedang dinonaktifkan atau belum tersedia saat ini.</p>
+                        </div>
+                    )}
 
                     {/* 4. Horizontal Auto-Scroll Instrument Gallery */}
+                    {instruments.length > 0 && (
                     <div className="mt-12">
                         {/* Section Header with Navigation Controls */}
                         <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
@@ -602,6 +608,7 @@ export default function InformasiAlat({ instruments = [], selectedId = null }) {
                             </div>
                         </div>
                     </div>
+                    )}
                 </main>
 
                 {/* 5. Image Lightbox Modal */}
