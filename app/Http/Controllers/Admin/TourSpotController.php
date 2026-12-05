@@ -13,8 +13,23 @@ class TourSpotController extends Controller
 {
     public function index()
     {
+        $tourSpots = TourSpot::orderBy('order')->orderBy('id')->get()->map(function ($spot) {
+            $image_url = $spot->image_path;
+            if ($image_url && !str_starts_with($image_url, 'http://') && !str_starts_with($image_url, 'https://') && !str_starts_with($image_url, '/')) {
+                $image_url = Storage::disk('public')->url($image_url);
+            }
+            return [
+                'id' => $spot->id,
+                'name' => $spot->name,
+                'description' => $spot->description,
+                'is_published' => $spot->is_published,
+                'order' => $spot->order,
+                'image_path' => $image_url,
+            ];
+        });
+
         return Inertia::render('Admin/TourSpots', [
-            'tourSpots' => TourSpot::orderBy('order')->orderBy('id')->get(),
+            'tourSpots' => $tourSpots,
             'instruments' => \App\Models\Instrument::where('status', 'aktif')->get(['id', 'name', 'category', 'pitch', 'yaw']),
         ]);
     }
@@ -48,6 +63,23 @@ class TourSpotController extends Controller
         ActivityLogger::record('update', TourSpot::class, $tourSpot->id, "Mengubah titik tur '{$tourSpot->name}'");
 
         return redirect()->route('admin.tour-spots')->with('success', 'Titik tur berhasil diperbarui.');
+    }
+
+    public function updateCoordinates(Request $request, \App\Models\Instrument $instrument)
+    {
+        $validated = $request->validate([
+            'pitch' => 'required|numeric',
+            'yaw' => 'required|numeric',
+        ]);
+
+        $instrument->update([
+            'pitch' => $validated['pitch'],
+            'yaw' => $validated['yaw'],
+        ]);
+
+        ActivityLogger::record('update', \App\Models\Instrument::class, $instrument->id, "Mengatur koordinat 360° alat '{$instrument->name}' (Pitch: {$validated['pitch']}, Yaw: {$validated['yaw']})");
+
+        return back()->with('success', "Titik koordinat 360° untuk alat '{$instrument->name}' berhasil disimpan.");
     }
 
     public function destroy(TourSpot $tourSpot)

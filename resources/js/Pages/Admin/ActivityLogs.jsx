@@ -40,7 +40,7 @@ export default function ActivityLogs({ logs, users, filters }) {
                         <option value="delete">Delete</option>
                     </select>
                 </div>
-                <div>
+                {/* <div>
                     <label className="block text-xs font-medium text-gray-500 mb-1">Admin</label>
                     <select
                         value={filters.user_id}
@@ -52,7 +52,7 @@ export default function ActivityLogs({ logs, users, filters }) {
                             <option key={user.id} value={user.id}>{user.name}</option>
                         ))}
                     </select>
-                </div>
+                </div> */}
                 <div>
                     <label className="block text-xs font-medium text-gray-500 mb-1">Dari Tanggal</label>
                     <input

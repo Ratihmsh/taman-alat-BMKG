@@ -1,8 +1,37 @@
 import AdminLayout from '@/Layouts/AdminLayout';
 import { Head } from '@inertiajs/react';
+import { useState } from 'react';
+import axios from 'axios';
 
 export default function Dashboard({ stats, latestActivity }) {
-    const maxVisits = Math.max(1, ...stats.visitTrend.map((v) => v.total));
+    const maxVisits = Math.max(5, ...stats.visitTrend.map((v) => v.total));
+
+    // Modal detail kunjungan
+    const [selectedDate, setSelectedDate] = useState(null);
+    const [detailLoading, setDetailLoading] = useState(false);
+    const [visitDetails, setVisitDetails] = useState(null);
+
+    const handleBarClick = async (date) => {
+        setSelectedDate(date);
+        setDetailLoading(true);
+        setVisitDetails(null);
+
+        try {
+            const res = await axios.get(route('admin.visits-by-date'), {
+                params: { date },
+            });
+            setVisitDetails(res.data);
+        } catch (error) {
+            console.error('Failed to fetch visit details', error);
+        } finally {
+            setDetailLoading(false);
+        }
+    };
+
+    const closeModal = () => {
+        setSelectedDate(null);
+        setVisitDetails(null);
+    };
 
     const cards = [
         {
@@ -67,32 +96,74 @@ export default function Dashboard({ stats, latestActivity }) {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
                 <div className="lg:col-span-2 bg-white rounded-2xl shadow-lg border border-gray-100 p-6">
                     <div className="flex items-center justify-between mb-6">
-                        <h2 className="text-lg font-bold text-gray-900">Trafik Pengunjung (14 hari terakhir)</h2>
+                        <div>
+                            <h2 className="text-lg font-bold text-gray-900">Trafik Pengunjung (14 hari terakhir)</h2>
+                            <p className="text-xs text-blue-600 mt-0.5 font-medium">💡 Klik batang diagram untuk melihat detail</p>
+                        </div>
                         <p className="text-xs text-gray-400">per kunjungan halaman</p>
                     </div>
 
                     {stats.visitTrend.length === 0 ? (
                         <p className="text-gray-400 text-sm text-center py-12">Belum ada data kunjungan.</p>
                     ) : (
-                        <div className="flex items-end gap-1.5 h-40">
-                            {stats.visitTrend.map((item, i) => {
-                                const height = Math.max(6, (item.total / maxVisits) * 100);
-                                const isToday = i === stats.visitTrend.length - 1;
-                                return (
-                                    <div key={i} className="flex-1 flex flex-col items-center gap-1 group">
+                        <div className="relative pt-6">
+                            {/* Grid panduan horizontal */}
+                            <div className="absolute inset-0 top-6 bottom-7 flex flex-col justify-between pointer-events-none">
+                                <div className="border-b border-dashed border-gray-200 w-full"></div>
+                                <div className="border-b border-dashed border-gray-200 w-full"></div>
+                                <div className="border-b border-dashed border-gray-200 w-full"></div>
+                                <div className="border-b border-gray-200 w-full"></div>
+                            </div>
+
+                            <div className="relative flex items-end gap-1.5 h-48 z-10">
+                                {stats.visitTrend.map((item, i) => {
+                                    const percent = (item.total / maxVisits) * 100;
+                                    const height = item.total === 0 ? 3 : Math.max(8, percent);
+                                    const isToday = i === stats.visitTrend.length - 1;
+                                    return (
                                         <div
-                                            className={`w-full rounded-t-md transition-all ${
-                                                isToday ? 'bg-blue-600' : 'bg-blue-300 group-hover:bg-blue-400'
-                                            }`}
-                                            style={{ height: `${height}%` }}
-                                            title={`${item.date}: ${item.total} kunjungan`}
-                                        ></div>
-                                        <span className="text-[9px] text-gray-400 truncate w-full text-center">
-                                            {item.date?.slice(5)}
-                                        </span>
-                                    </div>
-                                );
-                            })}
+                                            key={i}
+                                            onClick={() => handleBarClick(item.date)}
+                                            className="flex-1 flex flex-col items-center justify-end h-full group cursor-pointer"
+                                        >
+                                            {/* Angka counter di atas batang */}
+                                            <span
+                                                className={`text-[10px] font-semibold mb-1 transition-transform group-hover:scale-125 ${
+                                                    item.total > 0
+                                                        ? isToday
+                                                            ? 'text-blue-700 font-bold'
+                                                            : 'text-gray-700 group-hover:text-blue-600'
+                                                        : 'text-gray-300'
+                                                }`}
+                                            >
+                                                {item.total}
+                                            </span>
+
+                                            {/* Batang chart */}
+                                            <div
+                                                className={`w-full rounded-t-md transition-all shadow-sm ${
+                                                    item.total === 0
+                                                        ? 'bg-gray-200 group-hover:bg-gray-300'
+                                                        : isToday
+                                                        ? 'bg-blue-600 shadow-blue-200 group-hover:bg-blue-700'
+                                                        : 'bg-blue-400 group-hover:bg-blue-500'
+                                                }`}
+                                                style={{ height: `${height}%` }}
+                                                title={`${item.date}: ${item.total} kunjungan (Klik untuk detail)`}
+                                            ></div>
+
+                                            {/* Label tanggal */}
+                                            <span
+                                                className={`text-[9px] mt-2 truncate w-full text-center ${
+                                                    isToday ? 'font-bold text-blue-700' : 'text-gray-500 group-hover:text-gray-900'
+                                                }`}
+                                            >
+                                                {item.date?.slice(5)}
+                                            </span>
+                                        </div>
+                                    );
+                                })}
+                            </div>
                         </div>
                     )}
                 </div>
@@ -166,6 +237,143 @@ export default function Dashboard({ stats, latestActivity }) {
                     </div>
                 )}
             </div>
+
+            {/* Modal Detail Kunjungan */}
+            {selectedDate && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fadeIn">
+                    <div className="bg-white rounded-3xl shadow-2xl border border-gray-100 w-full max-w-2xl overflow-hidden max-h-[90vh] flex flex-col">
+                        {/* Header Modal */}
+                        <div className="p-6 bg-gradient-to-r from-blue-600 to-indigo-700 text-white flex items-center justify-between">
+                            <div>
+                                <h3 className="text-xl font-bold">Detail Pengunjung</h3>
+                                <p className="text-blue-100 text-sm mt-0.5">
+                                    Tanggal: <span className="font-semibold text-white">{selectedDate}</span>
+                                </p>
+                            </div>
+                            <button
+                                onClick={closeModal}
+                                className="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition-colors text-lg"
+                                title="Tutup"
+                            >
+                                ✕
+                            </button>
+                        </div>
+
+                        {/* Konten Modal */}
+                        <div className="p-6 overflow-y-auto flex-1">
+                            {detailLoading ? (
+                                <div className="py-12 flex flex-col items-center justify-center text-gray-400">
+                                    <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-3"></div>
+                                    <p className="text-sm">Memuat data pengunjung...</p>
+                                </div>
+                            ) : visitDetails ? (
+                                <div className="space-y-6">
+                                    {/* Stat Mini Cards */}
+                                    <div className="grid grid-cols-3 gap-3">
+                                        <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4 text-center">
+                                            <p className="text-xs text-blue-600 font-medium">Total Kunjungan</p>
+                                            <p className="text-2xl font-black text-blue-900 mt-1">
+                                                {visitDetails.summary.total}
+                                            </p>
+                                        </div>
+                                        <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-4 text-center">
+                                            <p className="text-xs text-emerald-600 font-medium">Beranda ( / )</p>
+                                            <p className="text-2xl font-black text-emerald-900 mt-1">
+                                                {visitDetails.summary.home}
+                                            </p>
+                                        </div>
+                                        <div className="bg-purple-50 border border-purple-100 rounded-2xl p-4 text-center">
+                                            <p className="text-xs text-purple-600 font-medium">Virtual Tour</p>
+                                            <p className="text-2xl font-black text-purple-900 mt-1">
+                                                {visitDetails.summary.virtual_tour}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    {/* List Log Pengunjung */}
+                                    <div>
+                                        <h4 className="text-sm font-bold text-gray-800 mb-3 flex items-center justify-between">
+                                            <span>Daftar Riwayat Kunjungan</span>
+                                            <span className="text-xs font-normal text-gray-500">
+                                                {visitDetails.visits.length} record ditemukan
+                                            </span>
+                                        </h4>
+
+                                        {visitDetails.visits.length === 0 ? (
+                                            <div className="text-center py-8 bg-gray-50 rounded-2xl border border-gray-100 text-gray-400 text-sm">
+                                                Tidak ada kunjungan pada tanggal ini.
+                                            </div>
+                                        ) : (
+                                            <div className="border border-gray-100 rounded-2xl overflow-hidden shadow-sm">
+                                                <div className="max-h-72 overflow-y-auto">
+                                                    <table className="w-full text-left text-xs">
+                                                        <thead className="bg-gray-50 text-gray-500 uppercase sticky top-0 border-b border-gray-200">
+                                                            <tr>
+                                                                <th className="py-2.5 px-4 font-semibold">Jam</th>
+                                                                <th className="py-2.5 px-4 font-semibold">Halaman</th>
+                                                                <th className="py-2.5 px-4 font-semibold">IP Address</th>
+                                                                <th className="py-2.5 px-4 font-semibold">User Agent / Browser</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody className="divide-y divide-gray-100">
+                                                            {visitDetails.visits.map((visit) => {
+                                                                const time = visit.visited_at
+                                                                    ? new Date(visit.visited_at).toLocaleTimeString('id-ID', {
+                                                                          hour: '2-digit',
+                                                                          minute: '2-digit',
+                                                                          second: '2-digit',
+                                                                      })
+                                                                    : '-';
+
+                                                                return (
+                                                                    <tr key={visit.id} className="hover:bg-blue-50/40 transition-colors">
+                                                                        <td className="py-2.5 px-4 font-medium text-gray-800 whitespace-nowrap">
+                                                                            {time} WIB
+                                                                        </td>
+                                                                        <td className="py-2.5 px-4">
+                                                                            <span
+                                                                                className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                                                                                    visit.page === '/'
+                                                                                        ? 'bg-emerald-100 text-emerald-800'
+                                                                                        : 'bg-purple-100 text-purple-800'
+                                                                                }`}
+                                                                            >
+                                                                                {visit.page === '/' ? 'Beranda' : 'Virtual Tour'}
+                                                                            </span>
+                                                                        </td>
+                                                                        <td className="py-2.5 px-4 text-gray-600 font-mono text-[11px]">
+                                                                            {visit.ip_address ?? '127.0.0.1'}
+                                                                        </td>
+                                                                        <td className="py-2.5 px-4 text-gray-500 max-w-xs truncate" title={visit.user_agent}>
+                                                                            {visit.user_agent ?? '-'}
+                                                                        </td>
+                                                                    </tr>
+                                                                );
+                                                            })}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            ) : (
+                                <p className="text-center text-gray-400 py-8 text-sm">Gagal memuat data kunjungan.</p>
+                            )}
+                        </div>
+
+                        {/* Footer Modal */}
+                        <div className="p-4 bg-gray-50 border-t border-gray-100 flex justify-end">
+                            <button
+                                onClick={closeModal}
+                                className="px-5 py-2 rounded-xl bg-gray-200 hover:bg-gray-300 text-gray-800 text-sm font-semibold transition-colors"
+                            >
+                                Tutup
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </AdminLayout>
     );
 }

@@ -2,7 +2,48 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Custom BMKG Red Marker Hotspot */
+/* Active placing marker in admin */
+.pnlm-hotspot-base.bmkg-active-placing {
+    width: 18px !important;
+    height: 18px !important;
+    background-color: #ef4444;
+    border: 2.5px solid #ffffff;
+    border-radius: 50% !important;
+    box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.9), 0 0 16px rgba(239, 68, 68, 0.9);
+    cursor: pointer;
+    z-index: 50;
+}
+
+.pnlm-hotspot-base.bmkg-active-placing span {
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: absolute;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: rgba(15, 23, 42, 0.95);
+    color: #fde047;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(250, 204, 21, 0.5);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+    pointer-events: none;
+    z-index: 60;
+}
+
+.pnlm-hotspot-base.bmkg-active-placing span::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    margin-left: -5px;
+    border-width: 5px;
+    border-style: solid;
+    border-color: rgba(15, 23, 42, 0.95) transparent transparent transparent;
+}
 .pnlm-hotspot-base.bmkg-red-marker {
     width: 8px !important;
     height: 8px !important;
@@ -73,4 +114,33 @@
 .pnlm-hotspot-base.bmkg-red-marker:hover span {
     visibility: visible;
     opacity: 1;
+}
+
+/* Instrument Carousel progress and animations */
+@keyframes carouselProgress {
+    from {
+        width: 0%;
+    }
+    to {
+        width: 100%;
+    }
+}
+
+.carousel-progress-bar {
+    animation: carouselProgress var(--progress-duration, 6000ms) linear forwards;
+}
+
+.carousel-fade {
+    animation: carouselFade 0.4s ease-out;
+}
+
+@keyframes carouselFade {
+    from {
+        opacity: 0.3;
+        transform: scale(0.985);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
 }

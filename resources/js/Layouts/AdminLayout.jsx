@@ -1,4 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 
 const navItems = [
     { name: 'Dashboard', href: '/admin', end: true },
@@ -6,6 +7,7 @@ const navItems = [
     { name: 'Virtual Tour', href: '/admin/tour-spots' },
     { name: 'Konten Halaman', href: '/admin/content' },
     { name: 'Log Aktivitas', href: '/admin/logs' },
+    { name: 'Pengaturan Akun', href: '/admin/users' },
 ];
 
 export default function AdminLayout({ children }) {
@@ -13,6 +15,7 @@ export default function AdminLayout({ children }) {
     const user = props?.auth?.user ?? null;
     const adminName = user?.name ?? 'Administrator';
     const flash = props?.flash ?? {};
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
     const isActive = (href, end = false) => {
         if (end) return url === href;
@@ -66,14 +69,28 @@ export default function AdminLayout({ children }) {
             <div className="md:pl-64">
                 <header className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-30">
                     <div className="flex items-center justify-between px-4 sm:px-8 py-4">
-                        <div className="md:hidden flex items-center gap-2">
+                        <div className="md:hidden flex items-center gap-3">
+                            <button
+                                type="button"
+                                onClick={() => setMobileMenuOpen((prev) => !prev)}
+                                className="p-2 rounded-lg text-gray-600 hover:bg-gray-100"
+                                aria-label="Buka menu"
+                            >
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
+                                </svg>
+                            </button>
                             <img src="/images/logo-bmkg.png" alt="Logo BMKG" className="h-8 w-auto" />
                             <span className="font-extrabold text-lg text-blue-800 tracking-tight">TamanAlat<span className="text-blue-500">BMKG</span></span>
                         </div>
                         <div className="hidden md:flex items-center text-sm text-gray-500">
                             <Link href="/" className="hover:text-blue-600 transition-colors">Lihat Website</Link>
                         </div>
-                        <div className="flex items-center gap-4">
+                        <Link
+                            href="/admin/users"
+                            className="flex items-center gap-3 rounded-xl px-2 py-1 hover:bg-gray-100 transition-colors"
+                            title="Pengaturan Akun Admin"
+                        >
                             <div className="text-right hidden sm:block">
                                 <p className="text-sm font-semibold text-gray-800">{adminName}</p>
                                 <p className="text-xs text-gray-500">{user?.role === 'super' ? 'Super Admin' : 'Editor'}</p>
@@ -81,8 +98,26 @@ export default function AdminLayout({ children }) {
                             <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center font-bold">
                                 {adminName.charAt(0).toUpperCase()}
                             </div>
-                        </div>
+                        </Link>
                     </div>
+                    {mobileMenuOpen && (
+                        <div className="md:hidden border-t border-gray-200 bg-blue-900 text-white px-4 py-3 space-y-1">
+                            {navItems.map((item) => (
+                                <Link
+                                    key={item.name}
+                                    href={item.href}
+                                    onClick={() => setMobileMenuOpen(false)}
+                                    className={`block px-3 py-2 rounded-lg text-sm font-medium ${
+                                        isActive(item.href, item.end)
+                                            ? 'bg-white/15 text-white'
+                                            : 'text-blue-200 hover:bg-white/10 hover:text-white'
+                                    }`}
+                                >
+                                    {item.name}
+                                </Link>
+                            ))}
+                        </div>
+                    )}
                 </header>
 
                 {Object.keys(flash).length > 0 && (
