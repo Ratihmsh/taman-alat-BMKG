@@ -26,7 +26,6 @@ export default function Instruments({ instruments, filters }) {
         description: '',
         function: '',
         working_principle: '',
-        guide_title: '',
         observer_tips: '',
         simulation_steps: [],
         measurement_parameters: [],
@@ -65,7 +64,6 @@ export default function Instruments({ instruments, filters }) {
             description: instrument.description ?? '',
             function: instrument.function ?? '',
             working_principle: instrument.working_principle ?? '',
-            guide_title: instrument.guide_title ?? '',
             observer_tips: instrument.observer_tips ?? '',
             simulation_steps: Array.isArray(instrument.simulation_steps) ? instrument.simulation_steps : [],
             measurement_parameters: Array.isArray(instrument.measurement_parameters) ? instrument.measurement_parameters : [],
@@ -321,7 +319,7 @@ export default function Instruments({ instruments, filters }) {
                                         : 'border-transparent text-gray-500 hover:text-gray-800'
                                 }`}
                             >
-                                <span>📘</span> Panduan & SOP Observer
+                                <span>📘</span> SOP Observer
                             </button>
                             <button
                                 type="button"
@@ -548,21 +546,9 @@ export default function Instruments({ instruments, filters }) {
                                 </div>
                             )}
 
-                            {/* TAB 2: PANDUAN & SOP OBSERVER */}
+                            {/* TAB 2: SOP OBSERVER */}
                             {activeTab === 'pedoman' && (
                                 <div className="space-y-4">
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Judul Panduan Simulasi</label>
-                                        <input
-                                            type="text"
-                                            value={data.guide_title}
-                                            onChange={(e) => setData('guide_title', e.target.value)}
-                                            placeholder="Contoh: Simulasi Terpadu Sangkar Meteorologi (Stevenson Screen)"
-                                            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                        />
-                                        <span className="text-[11px] text-gray-400">Judul utama pada bagian panduan edukasi & simulasi di Detail Kerja Alat.</span>
-                                    </div>
-
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-1">Standar Baku Observer (SOP Tips)</label>
                                         <textarea

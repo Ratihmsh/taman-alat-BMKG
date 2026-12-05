@@ -399,11 +399,11 @@ export default function VirtualTour({ tourSpot, initialInstruments = [], focusIn
                                 </button>
 
                                 <Link
-                                    href={`/detail-kerja-alat/${selectedInstrument.id}`}
+                                    href={`/informasi-alat?id=${selectedInstrument.id}`}
                                     className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-md flex items-center gap-1.5 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0"
                                 >
-                                    <span>🔬</span>
-                                    <span>Lihat Detail Cara Kerja</span>
+                                    <span>📖</span>
+                                    <span>Lihat Informasi Alat</span>
                                     <span>&rarr;</span>
                                 </Link>
                             </div>

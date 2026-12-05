@@ -28,7 +28,6 @@ export default function DetailKerjaAlat({ instrument = null, instruments = [] })
         description: '',
         function: '',
         working_principle: '',
-        guide_title: '',
         observer_tips: '',
         simulation_steps: [],
         measurement_parameters: [],
@@ -36,9 +35,6 @@ export default function DetailKerjaAlat({ instrument = null, instruments = [] })
 
     // Data pedoman & alur simulasi terhubung langsung ke field Admin/Database
     const pedoman = {
-        judul: activeInstrument.guide_title || `Panduan & Simulasi ${activeInstrument.name}`,
-        kategori: activeInstrument.category || 'Meteorologi BMKG',
-        deskripsi: activeInstrument.description || '',
         ringkasan: activeInstrument.function || activeInstrument.description || '',
         prinsipKerja: activeInstrument.working_principle || '',
         tipsObserver: activeInstrument.observer_tips || '',
@@ -304,24 +300,6 @@ export default function DetailKerjaAlat({ instrument = null, instruments = [] })
                         {/* 3. Panduan Edukasi, Mekanisme Fisika & Alur Kerja (Menyatu dalam Card yang Sama) */}
                         {pedoman && (
                             <div className="border-t border-slate-200/90 p-6 sm:p-8 bg-[#fafcff] space-y-6">
-                                {/* Header Panduan */}
-                                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200/70">
-                                    <div>
-                                        <div className="inline-flex items-center gap-1.5 bg-blue-100/70 text-blue-800 font-extrabold text-[11px] px-3 py-1 rounded-full uppercase tracking-wider mb-1.5 border border-blue-200/70">
-                                            <span>📘</span> Panduan Observasi & Edukasi Simulasi
-                                        </div>
-                                        <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-                                            {pedoman.judul}
-                                        </h3>
-                                        <p className="text-xs text-slate-500 mt-0.5">
-                                            {pedoman.deskripsi || 'Uraian prinsip fisika atmosfer, alur tahapan interaktif, dan standar operasional observer BMKG.'}
-                                        </p>
-                                    </div>
-                                    <span className="text-xs font-bold bg-white text-slate-700 px-3 py-1 rounded-full border border-slate-200 shadow-2xs">
-                                        {pedoman.kategori}
-                                    </span>
-                                </div>
-
                                 {/* Grid 2 Kolom: Ringkasan & Prinsip Kerja Fisika */}
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                                     {/* Deskripsi Fungsi Utama */}

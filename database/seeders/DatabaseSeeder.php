@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\Category;
 use App\Models\Instrument;
 use App\Models\TourSpot;
 use App\Models\User;
