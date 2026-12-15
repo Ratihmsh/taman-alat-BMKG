@@ -34,21 +34,6 @@ class TourSpotController extends Controller
         ]);
     }
 
-    public function store(Request $request)
-    {
-        $data = $this->validateData($request);
-
-        if ($request->hasFile('image_path')) {
-            $data['image_path'] = $request->file('image_path')->store('tour_spots', 'public');
-        }
-
-        $spot = TourSpot::create($data);
-
-        ActivityLogger::record('create', TourSpot::class, $spot->id, "Menambahkan titik tur '{$spot->name}'");
-
-        return redirect()->route('admin.tour-spots')->with('success', 'Titik tur berhasil ditambahkan.');
-    }
-
     public function update(Request $request, TourSpot $tourSpot)
     {
         $data = $this->validateData($request);
@@ -80,30 +65,6 @@ class TourSpotController extends Controller
         ActivityLogger::record('update', \App\Models\Instrument::class, $instrument->id, "Mengatur koordinat 360° alat '{$instrument->name}' (Pitch: {$validated['pitch']}, Yaw: {$validated['yaw']})");
 
         return back()->with('success', "Titik koordinat 360° untuk alat '{$instrument->name}' berhasil disimpan.");
-    }
-
-    public function destroy(TourSpot $tourSpot)
-    {
-        $name = $tourSpot->name;
-        $this->deleteStoredFile($tourSpot->image_path);
-        $tourSpot->delete();
-
-        ActivityLogger::record('delete', TourSpot::class, $tourSpot->id, "Menghapus titik tur '{$name}'");
-
-        return redirect()->route('admin.tour-spots')->with('success', 'Titik tur berhasil dihapus.');
-    }
-
-    public function publish(TourSpot $tourSpot)
-    {
-        $tourSpot->update([
-            'is_published' => ! $tourSpot->is_published,
-        ]);
-
-        ActivityLogger::record('update', TourSpot::class, $tourSpot->id, $tourSpot->is_published
-            ? "Mempublikasikan titik tur '{$tourSpot->name}'"
-            : "Menarik titik tur '{$tourSpot->name}'");
-
-        return redirect()->route('admin.tour-spots')->with('success', 'Status publikasi diperbarui.');
     }
 
     protected function validateData(Request $request): array

@@ -72,6 +72,16 @@ class PageContentSeeder extends Seeder
                 'footer_phone_24h' => '(031) 8668989',
                 'footer_email' => 'stamet.juanda@bmkg.go.id',
             ],
+            'faq' => [
+                'faq_1_q' => 'Apa fungsi utama taman alat BMKG?',
+                'faq_1_a' => 'Taman alat BMKG berfungsi sebagai lokasi terbuka berstandar internasional untuk menempatkan berbagai sensor dan instrumen observasi cuaca dan iklim (seperti suhu, kelembapan, tekanan, angin, radiasi matahari, dan curah hujan) secara akurat tanpa terhalang gedung atau pohon.',
+                'faq_2_q' => 'Mengapa penakar hujan atau sangkar cuaca harus diletakkan di atas rumput pendek?',
+                'faq_2_a' => 'Rumput pendek alami mencegah pantulan radiasi panas buatan (seperti pada semen atau aspal) serta mencegah cipratan air tanah yang dapat merusak akurasi sensor termometer dan penakar hujan, sesuai pedoman WMO (World Meteorological Organization).',
+                'faq_3_q' => 'Bagaimana cara menggunakan virtual tour 360° ini?',
+                'faq_3_a' => 'Cukup buka menu Virtual Tour 360°, lalu klik-tahan dan geser layar untuk melihat ke segala arah. Klik pada titik penanda merah di dekat alat untuk melihat nama, foto detail, penjelasan fungsi, dan audio panduannya.',
+                'faq_4_q' => 'Apakah data cuaca di website ini diperbarui secara berkala?',
+                'faq_4_a' => 'Ya, data cuaca terhubung langsung dengan layanan pengamatan dan prakiraan resmi BMKG yang diperbarui secara otomatis setiap beberapa jam.',
+            ],
         ];
 
         foreach ($defaults as $group => $items) {

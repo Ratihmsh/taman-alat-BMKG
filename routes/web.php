@@ -75,16 +75,11 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     Route::get('/visits-by-date', [AdminDashboardController::class, 'visitsByDate'])->name('visits-by-date');
 
     Route::get('instruments', [AdminInstrumentController::class, 'index'])->name('instruments');
-    Route::post('instruments', [AdminInstrumentController::class, 'store']);
     Route::put('instruments/{instrument}', [AdminInstrumentController::class, 'update']);
-    Route::delete('instruments/{instrument}', [AdminInstrumentController::class, 'destroy']);
     Route::patch('instruments/{instrument}/toggle', [AdminInstrumentController::class, 'toggle']);
 
     Route::get('tour-spots', [TourSpotController::class, 'index'])->name('tour-spots');
-    Route::post('tour-spots', [TourSpotController::class, 'store']);
     Route::put('tour-spots/{tourSpot}', [TourSpotController::class, 'update']);
-    Route::delete('tour-spots/{tourSpot}', [TourSpotController::class, 'destroy']);
-    Route::patch('tour-spots/{tourSpot}/publish', [TourSpotController::class, 'publish']);
     Route::patch('tour-spots/update-coordinates/{instrument}', [TourSpotController::class, 'updateCoordinates']);
 
     Route::get('content', [PageContentController::class, 'index'])->name('content');
@@ -123,18 +118,26 @@ Route::get('/detail-kerja-alat', function (\Illuminate\Http\Request $request) {
     $id = $request->query('id') ? (int) $request->query('id') : null;
     $instrument = $id ? $instruments->firstWhere('id', $id) : $instruments->first();
 
+    if ($id && ! $instrument) {
+        abort(404);
+    }
+
     return Inertia::render('DetailKerjaAlat', [
-        'instrument' => $instrument ?: $instruments->first(),
+        'instrument' => $instrument,
         'instruments' => $instruments,
     ]);
 })->name('detail-kerja-alat');
 
 Route::get('/detail-kerja-alat/{id}', function ($id) {
     $instruments = \App\Models\Instrument::getActiveWithResolvedMedia();
-    $instrument = $instruments->firstWhere('id', (int) $id) ?: $instruments->first();
+    $instrument = $instruments->firstWhere('id', (int) $id);
+
+    if (! $instrument) {
+        abort(404);
+    }
 
     return Inertia::render('DetailKerjaAlat', [
-        'instrument' => $instrument ?: $instruments->first(),
+        'instrument' => $instrument,
         'instruments' => $instruments,
     ]);
 });
