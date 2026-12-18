@@ -94,3 +94,52 @@ npm run build
 ```
 
 Setelah server berjalan, buka browser dan akses `http://localhost:8000` (atau sesuai `APP_URL` di `.env`).
+
+---
+
+## Menjalankan / Deploy dengan Docker
+
+Jika ingin menjalankan aplikasi menggunakan Docker (tanpa perlu install PHP, Composer, Node.js, dan MySQL secara lokal):
+
+### Prasyarat Docker
+- **Docker** & **Docker Compose** (di Windows: gunakan **Docker Desktop** dengan WSL 2 aktif).
+
+### Langkah-langkah
+
+1. **Salin file `.env.docker.example` menjadi `.env`**
+   ```bash
+   cp .env.docker.example .env
+   ```
+   *(Di PowerShell: `Copy-Item .env.docker.example .env`)*
+
+2. **Sesuaikan konfigurasi `.env`**
+   - Isi `APP_KEY` (generate dengan `php artisan key:generate` atau string base64 32-byte).
+   - Isi `DB_PASSWORD` dan `DB_ROOT_PASSWORD` (tidak boleh kosong).
+   - Untuk akses lokal (`http://localhost:8000`), pastikan:
+     ```env
+     APP_URL=http://localhost:8000
+     SESSION_DRIVER=file
+     CACHE_STORE=file
+     SESSION_SECURE_COOKIE=false
+     ```
+   - Untuk production dengan HTTPS, ubah `APP_URL` ke domain Anda dan `SESSION_SECURE_COOKIE=true`.
+
+3. **Build dan jalankan container**
+   ```bash
+   docker compose up -d --build
+   ```
+   Perintah ini akan otomatis menjalankan database MySQL (`taman-alat-db`), migrasi database (`taman-alat-migrate`), dan server aplikasi (`taman-alat-web`).
+
+4. **Jalankan Seeder (untuk data awal)**
+   ```bash
+   docker compose exec web php artisan db:seed --force
+   ```
+
+5. **Akses Aplikasi**
+   Buka browser dan akses `http://localhost:8000` (atau sesuai `APP_PORT` di `.env`).
+
+### Perintah Docker yang Sering Digunakan
+- **Cek status container:** `docker compose ps`
+- **Lihat log aplikasi:** `docker compose logs -f web`
+- **Hentikan container (data aman di volume):** `docker compose down`
+- **Update setelah ada perubahan kode:** `docker compose up -d --build`
