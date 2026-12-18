@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\Category;
 use App\Models\Instrument;
 use App\Models\TourSpot;
 use App\Models\User;
@@ -133,7 +132,7 @@ class DatabaseSeeder extends Seeder
                 'description' => 'Pemandangan 360° area utama Taman Alat BMKG.',
                 'is_published' => true,
                 'order' => 1,
-                'image_path' => 'https://pannellum.org/images/alma.jpg',
+                'image_path' => '/images/virtual_tour_360.png',
             ]
         );
     }

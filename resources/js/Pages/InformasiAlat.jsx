@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
+import Navbar from '@/Components/Navbar';
+import Footer from '@/Components/Footer';
 
 export default function InformasiAlat({ instruments = [], selectedId = null }) {
     // Default to selectedId or first instrument
@@ -94,19 +96,25 @@ export default function InformasiAlat({ instruments = [], selectedId = null }) {
         return '🌤️';
     };
 
-    // Parse description into short description and function
-    const parseInstrumentData = (desc = '') => {
-        if (!desc) return { deskripsi: 'Belum ada deskripsi singkat.', fungsi: 'Belum ada informasi fungsi.' };
-        const parts = desc.split(/Fungsi:\s*/i);
-        if (parts.length > 1) {
-            return {
-                deskripsi: parts[0].trim(),
-                fungsi: parts[1].trim(),
-            };
+    // Parse description into short description and function (with fallback support)
+    const parseInstrumentData = (inst) => {
+        if (!inst) return { deskripsi: 'Belum ada deskripsi singkat.', fungsi: 'Belum ada informasi fungsi.' };
+
+        let deskripsi = inst.description || '';
+        let fungsi = inst.function || '';
+
+        // If function is empty, fallback to parsing "Fungsi:" from description if present
+        if (!fungsi && deskripsi) {
+            const parts = deskripsi.split(/Fungsi:\s*/i);
+            if (parts.length > 1) {
+                deskripsi = parts[0].trim();
+                fungsi = parts[1].trim();
+            }
         }
+
         return {
-            deskripsi: desc.trim(),
-            fungsi: '',
+            deskripsi: deskripsi.trim() || 'Belum ada deskripsi singkat.',
+            fungsi: fungsi.trim() || 'Berfungsi sebagai instrumen observasi cuaca dan iklim terstandar BMKG.',
         };
     };
 
@@ -115,7 +123,7 @@ export default function InformasiAlat({ instruments = [], selectedId = null }) {
         return /\.(mp4|webm|ogg|mov)$/i.test(path);
     };
 
-    const activeData = parseInstrumentData(activeInstrument?.description);
+    const activeData = parseInstrumentData(activeInstrument);
 
     const handleSelectInstrument = (id, scrollToShowcase = false) => {
         setCurrentId(id);
@@ -132,59 +140,7 @@ export default function InformasiAlat({ instruments = [], selectedId = null }) {
 
             <div className="min-h-screen bg-[#f8fafc] flex flex-col font-sans text-slate-800 antialiased selection:bg-blue-600 selection:text-white">
                 {/* 1. Top Navbar */}
-                <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
-                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-                        {/* Left: BMKG Logo + Brand Info */}
-                        <div className="flex items-center gap-3">
-                            <Link href="/" className="flex items-center gap-3 group">
-                                <img
-                                    src="/images/bmkg_logo.png"
-                                    alt="BMKG Logo"
-                                    className="h-9 w-auto object-contain transition-transform group-hover:scale-105"
-                                    onError={(e) => {
-                                        e.target.style.display = 'none';
-                                    }}
-                                />
-                                <div className="h-7 w-[1px] bg-slate-300 mx-1 hidden sm:block"></div>
-                                <div>
-                                    <div className="font-extrabold text-slate-900 tracking-tight text-base sm:text-lg leading-none">
-                                        TamanAlat<span className="text-blue-600">BMKG</span>
-                                    </div>
-                                    <div className="text-[9px] font-bold text-slate-400 tracking-widest uppercase mt-0.5">
-                                        PUSAT INFORMASI OBSERVASI
-                                    </div>
-                                </div>
-                            </Link>
-                        </div>
-
-                        {/* Right: Actions */}
-                        <div className="flex items-center gap-2 sm:gap-4">
-                            {/* <Link
-                                href="/virtual-tour"
-                                className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-xl text-xs sm:text-sm shadow-sm transition-all hover:shadow hover:-translate-y-0.5"
-                            >
-                                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7z" />
-                                    <circle cx="8" cy="12" r="2.5" />
-                                    <circle cx="16" cy="12" r="2.5" />
-                                    <path d="M10.5 12h3" />
-                                </svg>
-                                <span>Virtual Tour 360°</span>
-                            </Link>
-
-                            <Link
-                                href="/"
-                                className="inline-flex items-center gap-1.5 text-slate-700 hover:text-blue-600 font-medium text-xs sm:text-sm px-2.5 py-2 transition-colors rounded-lg hover:bg-slate-100"
-                            >
-                                <svg className="w-4 h-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                                    <polyline points="9 22 9 12 15 12 15 22" />
-                                </svg>
-                                <span>Beranda</span>
-                            </Link> */}
-                        </div>
-                    </div>
-                </header>
+                <Navbar />
 
                 {/* 2. Banner / Hero Section */}
                 <section className="bg-gradient-to-r from-blue-700 via-blue-600 to-blue-800 text-white pt-7 pb-20 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
@@ -272,9 +228,9 @@ export default function InformasiAlat({ instruments = [], selectedId = null }) {
                                     {getCategoryBadge(activeInstrument)}
                                 </span>
 
-                                <span className="text-xs text-slate-400 font-medium">
+                                {/* <span className="text-xs text-slate-400 font-medium">
                                     Alat ke-<strong>{instruments.findIndex(i => i.id === activeInstrument.id) + 1}</strong> dari <strong>{instruments.length}</strong> Alat Utama
-                                </span>
+                                </span> */}
                             </div>
 
                             <div className="mb-6">
@@ -287,7 +243,7 @@ export default function InformasiAlat({ instruments = [], selectedId = null }) {
                             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
                                 {/* Left Column: Photo Showcase */}
                                 <div className="lg:col-span-6 flex flex-col">
-                                    <div className="rounded-2xl overflow-hidden relative shadow-sm group aspect-[16/11] bg-slate-100 flex items-center justify-center border border-slate-200/80">
+                                    <div className="rounded-2xl overflow-hidden relative shadow-sm group min-h-[300px] sm:min-h-[380px] bg-slate-950 flex items-center justify-center border border-slate-200/80">
                                         {activeInstrument?.image_path ? (
                                             isVideoMedia(activeInstrument.image_path) ? (
                                                 <video
@@ -297,17 +253,17 @@ export default function InformasiAlat({ instruments = [], selectedId = null }) {
                                                     muted
                                                     loop
                                                     playsInline
-                                                    className="w-full h-full object-cover"
+                                                    className="w-full h-full max-h-[460px] object-contain mx-auto"
                                                 />
                                             ) : (
                                                 <img
                                                     src={activeInstrument.image_path}
                                                     alt={activeInstrument?.name}
-                                                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-102"
+                                                    className="w-full h-full max-h-[460px] object-contain mx-auto transition-transform duration-500 group-hover:scale-102"
                                                 />
                                             )
                                         ) : (
-                                            <div className="w-full h-full flex flex-col items-center justify-center bg-slate-50 text-slate-400 p-6 text-center">
+                                            <div className="w-full h-full min-h-[300px] flex flex-col items-center justify-center bg-slate-50 text-slate-400 p-6 text-center">
                                                 <span className="text-4xl mb-2">{getCategoryIcon(activeInstrument?.category)}</span>
                                                 <span className="text-sm font-semibold text-slate-600">{activeInstrument?.name}</span>
                                                 <span className="text-xs text-slate-400 mt-1">Belum ada media foto/video untuk alat ini</span>
@@ -325,7 +281,7 @@ export default function InformasiAlat({ instruments = [], selectedId = null }) {
                                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
                                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                                     </svg>
-                                                    <span>Lihat video penuh</span>
+                                                    {/* <span>Lihat video penuh</span> */}
                                                 </>
                                             ) : (
                                                 <>
@@ -333,7 +289,7 @@ export default function InformasiAlat({ instruments = [], selectedId = null }) {
                                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
                                                     </svg>
-                                                    <span>Lihat gambar penuh</span>
+                                                    {/* <span>Lihat gambar penuh</span> */}
                                                 </>
                                             )}
                                         </button>
@@ -344,9 +300,9 @@ export default function InformasiAlat({ instruments = [], selectedId = null }) {
                                             className="absolute bottom-3 right-3 bg-black/65 hover:bg-black/85 backdrop-blur-md text-white p-2 rounded-xl flex items-center justify-center transition-all shadow-md cursor-pointer"
                                             title={isVideoMedia(activeInstrument?.image_path) ? "Perbesar Video" : "Perbesar Gambar"}
                                         >
-                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            {/* <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
-                                            </svg>
+                                            </svg> */}
                                         </button>
                                     </div>
 
@@ -446,7 +402,7 @@ export default function InformasiAlat({ instruments = [], selectedId = null }) {
                                             </Link>
 
                                             <Link
-                                                href="/virtual-tour"
+                                                href={`/virtual-tour?id=${activeInstrument.id}`}
                                                 className="w-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold py-2.5 px-5 rounded-xl flex items-center justify-center gap-2 transition-all text-xs cursor-pointer"
                                             >
                                                 <svg className="w-3.5 h-3.5 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -462,9 +418,15 @@ export default function InformasiAlat({ instruments = [], selectedId = null }) {
                                 </div>
                             </div>
                         </div>
-                    ) : null}
+                    ) : (
+                        <div className="bg-white rounded-3xl shadow-xl shadow-slate-200/80 border border-slate-100 p-10 text-center">
+                            <p className="text-slate-700 font-bold text-lg">Belum ada alat yang aktif.</p>
+                            <p className="text-slate-400 text-sm mt-1">Data instrumen sedang dinonaktifkan atau belum tersedia saat ini.</p>
+                        </div>
+                    )}
 
                     {/* 4. Horizontal Auto-Scroll Instrument Gallery */}
+                    {instruments.length > 0 && (
                     <div className="mt-12">
                         {/* Section Header with Navigation Controls */}
                         <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
@@ -646,6 +608,7 @@ export default function InformasiAlat({ instruments = [], selectedId = null }) {
                             </div>
                         </div>
                     </div>
+                    )}
                 </main>
 
                 {/* 5. Image Lightbox Modal */}
@@ -687,16 +650,7 @@ export default function InformasiAlat({ instruments = [], selectedId = null }) {
                 )}
 
                 {/* 6. Footer */}
-                <footer className="bg-[#0a192f] text-slate-400 text-xs py-6 border-t border-slate-800 mt-auto">
-                    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-                        <div>
-                            <span className="font-bold text-white">Taman Alat BMKG</span> &bull; Edukasi Meteorologi, Klimatologi, dan Geofisika
-                        </div>
-                        <div>
-                            &copy; 2025 BMKG. Hak cipta dilindungi undang-undang.
-                        </div>
-                    </div>
-                </footer>
+                <Footer />
             </div>
         </>
     );

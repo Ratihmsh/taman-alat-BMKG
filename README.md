@@ -14,7 +14,7 @@ Pastikan perangkat Anda sudah terpasang:
 
 ## Cara menjalankan project dari GitHub
 
-1. **Clone repository**
+1. **Clone repository** ,   
    ```bash
    git clone <URL_REPOSITORY_GITHUB>
    cd taman-alat-BMKG

@@ -26,13 +26,19 @@ class AdminDashboardController extends Controller
             Carbon::now(),
         ])->count();
 
-        $visitTrend = PageVisit::selectRaw('DATE(visited_at) as date, COUNT(*) as total')
+        $rawVisitTrend = PageVisit::selectRaw('DATE(visited_at) as date, COUNT(*) as total')
             ->where('visited_at', '>=', Carbon::now()->subDays(13)->startOfDay())
             ->groupBy('date')
             ->orderBy('date')
-            ->pluck('total', 'date')
-            ->map(fn ($v, $k) => ['date' => $k, 'total' => $v])
-            ->values();
+            ->pluck('total', 'date');
+
+        $visitTrend = collect(range(13, 0))->map(function ($daysAgo) use ($rawVisitTrend) {
+            $date = Carbon::now()->subDays($daysAgo)->toDateString();
+            return [
+                'date' => $date,
+                'total' => (int) ($rawVisitTrend[$date] ?? 0),
+            ];
+        })->values();
 
         try {
             $weather = Http::timeout(8)
@@ -76,6 +82,32 @@ class AdminDashboardController extends Controller
                 'latestWeather' => $latestWeather,
             ],
             'latestActivity' => $latestActivity,
+        ]);
+    }
+
+    public function visitsByDate(\Illuminate\Http\Request $request)
+    {
+        $request->validate([
+            'date' => 'required|date_format:Y-m-d',
+        ]);
+
+        $date = $request->input('date');
+
+        $visits = PageVisit::whereDate('visited_at', $date)
+            ->orderBy('visited_at', 'desc')
+            ->get(['id', 'page', 'ip_address', 'user_agent', 'visited_at']);
+
+        $summary = [
+            'total' => $visits->count(),
+            'home' => $visits->where('page', '/')->count(),
+            'virtual_tour' => $visits->where('page', '/virtual-tour')->count(),
+            'other' => $visits->whereNotIn('page', ['/', '/virtual-tour'])->count(),
+        ];
+
+        return response()->json([
+            'date' => $date,
+            'summary' => $summary,
+            'visits' => $visits,
         ]);
     }
 }

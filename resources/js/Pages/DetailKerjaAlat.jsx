@@ -1,6 +1,8 @@
-﻿import React from 'react';
+﻿import React, { useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
-import { getPedomanAlat } from '@/Data/simulasiPedomanData';
+import Navbar from '@/Components/Navbar';
+import Footer from '@/Components/Footer';
+import InstrumentQrCard from '@/Components/InstrumentQrCard';
 import SimulasiSangkarMeteorologi from '@/Components/SimulasiAlat/SimulasiSangkarMeteorologi';
 import SimulasiPsychrometerStandar from '@/Components/SimulasiAlat/SimulasiPsychrometerStandar';
 import SimulasiHVSampler from '@/Components/SimulasiAlat/SimulasiHVSampler';
@@ -13,19 +15,32 @@ import SimulasiAutomaticWeatherStation from '@/Components/SimulasiAlat/SimulasiA
 import SimulasiOmbrometer from '@/Components/SimulasiAlat/SimulasiOmbrometer';
 
 export default function DetailKerjaAlat({ instrument = null, instruments = [] }) {
-    // Default instrument if none passed
-    const activeInstrument = instrument || (instruments.length > 0 ? instruments[0] : null) || {
-        id: 1,
-        name: 'Sangkar Meteorologi',
-        category: 'Klimatologi & Suhu',
-        description: 'Bangunan kayu berbentuk rumah kecil bergisi-gisi yang dicat putih, dirancang khusus untuk melindungi peralatan termometer dari radiasi sinar matahari langsung dan hujan.\n\nFungsi:\nTempat meletakkan alat pengukur suhu dan kelembapan udara agar hasil pengukurannya akurat serta mewakili kondisi udara sekitar secara netral.',
-        image_path: '/videos/sangkar_meteorologi.mp4',
-        pitch: 32.2,
-        yaw: -36.3,
+    const [showQrModal, setShowQrModal] = useState(false);
+
+    const resolvedInstrument = instrument || (instruments.length > 0 ? instruments[0] : null);
+    const hasActiveInstrument = Boolean(resolvedInstrument);
+
+    // Ambil instrumen aktif langsung dari data database (terhubung dengan Admin)
+    const activeInstrument = resolvedInstrument || {
+        id: 0,
+        name: 'Belum Ada Alat',
+        category: 'Meteorologi',
+        description: '',
+        function: '',
+        working_principle: '',
+        observer_tips: '',
+        simulation_steps: [],
+        measurement_parameters: [],
     };
 
-    // Data pedoman & alur simulasi lengkap
-    const pedoman = getPedomanAlat(activeInstrument.name);
+    // Data pedoman & alur simulasi terhubung langsung ke field Admin/Database
+    const pedoman = {
+        ringkasan: activeInstrument.function || activeInstrument.description || '',
+        prinsipKerja: activeInstrument.working_principle || '',
+        tipsObserver: activeInstrument.observer_tips || '',
+        alurSimulasi: Array.isArray(activeInstrument.simulation_steps) ? activeInstrument.simulation_steps : [],
+        parameterUtama: Array.isArray(activeInstrument.measurement_parameters) ? activeInstrument.measurement_parameters : [],
+    };
 
     // Coordinate formatting
     const getCoordinateText = (inst) => {
@@ -83,67 +98,7 @@ export default function DetailKerjaAlat({ instrument = null, instruments = [] })
 
             <div className="min-h-screen bg-[#f8fafc] flex flex-col font-sans text-slate-800 antialiased selection:bg-blue-600 selection:text-white">
                 {/* 1. Top Navbar */}
-                <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
-                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-                        {/* Left: Brand */}
-                        <div className="flex items-center gap-3">
-                            <Link href="/" className="flex items-center gap-3 group">
-                                <img
-                                    src="/images/bmkg_logo.png"
-                                    alt="BMKG Logo"
-                                    className="h-9 w-auto object-contain transition-transform group-hover:scale-105"
-                                    onError={(e) => { e.target.style.display = 'none'; }}
-                                />
-                                <div className="h-7 w-[1px] bg-slate-300 mx-1 hidden sm:block"></div>
-                                <div>
-                                    <div className="font-extrabold text-slate-900 tracking-tight text-base sm:text-lg leading-none">
-                                        TamanAlat<span className="text-blue-600">BMKG</span>
-                                    </div>
-                                    <div className="text-[9px] font-bold text-slate-400 tracking-widest uppercase mt-0.5">
-                                        PUSAT INFORMASI OBSERVASI
-                                    </div>
-                                </div>
-                            </Link>
-                        </div>
-
-                        {/* Right: Quick Links */}
-                        {/* <div className="flex items-center gap-2 sm:gap-4"> */}
-                            {/* <Link
-                                href={`/informasi-alat?id=${activeInstrument.id}`}
-                                className="inline-flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold px-3.5 py-2 rounded-xl text-xs sm:text-sm transition-all border border-blue-200"
-                            >
-                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                                </svg>
-                                <span>Kembali ke Informasi Alat</span>
-                            </Link> */}
-
-                            {/* <Link
-                                href="/virtual-tour"
-                                className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-xl text-xs sm:text-sm shadow-sm transition-all hover:shadow hover:-translate-y-0.5"
-                            >
-                                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7z" />
-                                    <circle cx="8" cy="12" r="2.5" />
-                                    <circle cx="16" cy="12" r="2.5" />
-                                    <path d="M10.5 12h3" />
-                                </svg>
-                                <span className="hidden sm:inline">Virtual Tour 360°</span>
-                            </Link> */}
-
-                            {/* <Link
-                                href="/"
-                                className="inline-flex items-center gap-1.5 text-slate-700 hover:text-blue-600 font-medium text-xs sm:text-sm px-2.5 py-2 transition-colors rounded-lg hover:bg-slate-100"
-                            >
-                                <svg className="w-4 h-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                                    <polyline points="9 22 9 12 15 12 15 22" />
-                                </svg>
-                                <span>Beranda</span>
-                            </Link> */}
-                        {/* </div> */}
-                    </div>
-                </header>
+                <Navbar />
 
                 {/* 2. Banner / Hero Section */}
                 <section className="bg-gradient-to-r from-blue-700 via-blue-600 to-blue-800 text-white pt-7 pb-20 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
@@ -167,7 +122,7 @@ export default function DetailKerjaAlat({ instrument = null, instruments = [] })
                             <span className="text-blue-300/80">&rsaquo;</span>
                             <Link href="/virtual-tour" className="hover:text-white">Virtual Tour</Link>
                             <span className="text-blue-300/80">&rsaquo;</span>
-                            <Link href={`/informasi-alat?id=${activeInstrument.id}`} className="hover:text-white">Informasi Alat</Link>
+                            <Link href={hasActiveInstrument ? `/informasi-alat?id=${activeInstrument.id}` : '/informasi-alat'} className="hover:text-white">Informasi Alat</Link>
                             <span className="text-blue-300/80">&rsaquo;</span>
                             <span className="text-white font-semibold">SIMULASI KERJA ALAT</span>
                         </nav>
@@ -232,7 +187,13 @@ export default function DetailKerjaAlat({ instrument = null, instruments = [] })
 
                 {/* 3. Main Content: Fokus ke Simulasi Kerja Alat dalam 1 Card Terpadu */}
                 <main className="max-w-6xl mx-auto -mt-10 sm:-mt-12 px-4 sm:px-6 relative z-20 w-full pb-16">
-                    {/* SATU CARD TUNGGAL UTAMA */}
+                    {!hasActiveInstrument ? (
+                        <div className="bg-white rounded-3xl shadow-xl shadow-slate-200/80 border border-slate-200/90 p-10 text-center">
+                            <p className="text-slate-700 font-bold text-lg">Belum ada alat yang aktif.</p>
+                            <p className="text-slate-400 text-sm mt-1">Simulasi kerja alat belum tersedia karena seluruh alat sedang dinonaktifkan atau belum ditambahkan.</p>
+                        </div>
+                    ) : (
+                    /* SATU CARD TUNGGAL UTAMA */
                     <div className="bg-white rounded-3xl shadow-xl shadow-slate-200/80 border border-slate-200/90 overflow-hidden">
                         {/* 1. Header Card Terpadu (Status Alat & Audio Guide) */}
                         <div className="p-5 sm:p-6 bg-gradient-to-r from-slate-50 via-blue-50/40 to-slate-50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-4">
@@ -254,11 +215,19 @@ export default function DetailKerjaAlat({ instrument = null, instruments = [] })
                                 {activeInstrument.audio_path && (
                                     <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-blue-200 shadow-2xs">
                                         <span className="text-xs font-bold text-blue-900 shrink-0">🔊 Audio:</span>
-                                        <audio controls className="w-48 sm:w-60 h-7 rounded">
-                                            <source src={activeInstrument.audio_path} type="audio/mpeg" />
-                                        </audio>
+                                        <audio controls src={activeInstrument.audio_path} className="w-48 sm:w-60 h-7 rounded" />
                                     </div>
                                 )}
+
+                                {/* <button
+                                    type="button"
+                                    onClick={() => setShowQrModal(true)}
+                                    className="inline-flex items-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold px-3.5 py-2 rounded-xl text-xs transition-all border border-indigo-200 shadow-2xs cursor-pointer"
+                                    title="Tampilkan QR Code Alat Ini"
+                                >
+                                    <span>📷</span>
+                                    <span>QR Code</span>
+                                </button> */}
 
                                 <Link
                                     href={`/informasi-alat?id=${activeInstrument.id}`}
@@ -271,7 +240,7 @@ export default function DetailKerjaAlat({ instrument = null, instruments = [] })
                                 </Link>
 
                                 <Link
-                                    href="/virtual-tour"
+                                    href={`/virtual-tour?id=${activeInstrument.id}`}
                                     className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs shadow-xs transition-all"
                                 >
                                     <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -331,24 +300,6 @@ export default function DetailKerjaAlat({ instrument = null, instruments = [] })
                         {/* 3. Panduan Edukasi, Mekanisme Fisika & Alur Kerja (Menyatu dalam Card yang Sama) */}
                         {pedoman && (
                             <div className="border-t border-slate-200/90 p-6 sm:p-8 bg-[#fafcff] space-y-6">
-                                {/* Header Panduan */}
-                                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200/70">
-                                    <div>
-                                        <div className="inline-flex items-center gap-1.5 bg-blue-100/70 text-blue-800 font-extrabold text-[11px] px-3 py-1 rounded-full uppercase tracking-wider mb-1.5 border border-blue-200/70">
-                                            <span>📘</span> Panduan Observasi & Edukasi Simulasi
-                                        </div>
-                                        <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-                                            {pedoman.judul}
-                                        </h3>
-                                        <p className="text-xs text-slate-500 mt-0.5">
-                                            Uraian prinsip fisika atmosfer, alur tahapan interaktif, dan standar operasional observer BMKG.
-                                        </p>
-                                    </div>
-                                    <span className="text-xs font-bold bg-white text-slate-700 px-3 py-1 rounded-full border border-slate-200 shadow-2xs">
-                                        {pedoman.kategori}
-                                    </span>
-                                </div>
-
                                 {/* Grid 2 Kolom: Ringkasan & Prinsip Kerja Fisika */}
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                                     {/* Deskripsi Fungsi Utama */}
@@ -360,7 +311,7 @@ export default function DetailKerjaAlat({ instrument = null, instruments = [] })
                                             <span>Tujuan & Fungsi Alat</span>
                                         </div>
                                         <p className="text-xs sm:text-sm text-slate-600 leading-relaxed text-justify">
-                                            {pedoman.ringkasan}
+                                            {pedoman.ringkasan || 'Belum ada keterangan tujuan & fungsi alat.'}
                                         </p>
                                     </div>
 
@@ -373,7 +324,7 @@ export default function DetailKerjaAlat({ instrument = null, instruments = [] })
                                             <span>Prinsip Kerja & Mekanisme Fisika</span>
                                         </div>
                                         <p className="text-xs sm:text-sm text-slate-700 leading-relaxed text-justify">
-                                            {pedoman.prinsipKerja}
+                                            {pedoman.prinsipKerja || 'Belum ada keterangan prinsip kerja alat.'}
                                         </p>
                                     </div>
                                 </div>
@@ -383,21 +334,27 @@ export default function DetailKerjaAlat({ instrument = null, instruments = [] })
                                     <h4 className="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
                                         <span>🧭</span> Alur & Cara Melakukan Simulasi:
                                     </h4>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                                        {pedoman.alurSimulasi.map((step, idx) => (
-                                            <div key={idx} className="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-2xs hover:border-blue-300 transition-all">
-                                                <div className="font-bold text-slate-900 text-xs sm:text-sm mb-1.5 flex items-center gap-2">
-                                                    <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-[11px] font-black flex items-center justify-center shrink-0">
-                                                        {idx + 1}
-                                                    </span>
-                                                    <span>{step.langkah.replace(/^\d+\.\s*/, '')}</span>
+                                    {pedoman.alurSimulasi.length > 0 ? (
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                                            {pedoman.alurSimulasi.map((step, idx) => (
+                                                <div key={idx} className="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-2xs hover:border-blue-300 transition-all">
+                                                    <div className="font-bold text-slate-900 text-xs sm:text-sm mb-1.5 flex items-center gap-2">
+                                                        <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-[11px] font-black flex items-center justify-center shrink-0">
+                                                            {idx + 1}
+                                                        </span>
+                                                        <span>{(step.langkah || `Langkah ${idx + 1}`).replace(/^\d+\.\s*/, '')}</span>
+                                                    </div>
+                                                    <p className="text-xs text-slate-600 leading-relaxed pl-8 text-justify">
+                                                        {step.uraian}
+                                                    </p>
                                                 </div>
-                                                <p className="text-xs text-slate-600 leading-relaxed pl-8 text-justify">
-                                                    {step.uraian}
-                                                </p>
-                                            </div>
-                                        ))}
-                                    </div>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <div className="p-4 bg-white rounded-2xl border border-dashed border-slate-200 text-xs text-slate-400 text-center">
+                                            Belum ada langkah simulasi yang ditambahkan.
+                                        </div>
+                                    )}
                                 </div>
 
                                 {/* Parameter & Tips Observer BMKG */}
@@ -407,21 +364,27 @@ export default function DetailKerjaAlat({ instrument = null, instruments = [] })
                                         <h4 className="font-bold text-slate-800 text-xs uppercase tracking-wider flex items-center gap-2">
                                             <span>📊</span> Parameter Pengukuran Terkait
                                         </h4>
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                            {pedoman.parameterUtama.map((param, i) => (
-                                                <div key={i} className="p-2.5 bg-slate-50/80 rounded-xl border border-slate-200/70 text-xs">
-                                                    <div className="flex items-center justify-between mb-0.5">
-                                                        <span className="font-bold text-slate-800">{param.nama}</span>
-                                                        <span className="font-mono font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded text-[10px] border border-blue-100">
-                                                            {param.satuan}
-                                                        </span>
+                                        {pedoman.parameterUtama.length > 0 ? (
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                                {pedoman.parameterUtama.map((param, i) => (
+                                                    <div key={i} className="p-2.5 bg-slate-50/80 rounded-xl border border-slate-200/70 text-xs">
+                                                        <div className="flex items-center justify-between mb-0.5">
+                                                            <span className="font-bold text-slate-800">{param.nama}</span>
+                                                            <span className="font-mono font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded text-[10px] border border-blue-100">
+                                                                {param.satuan}
+                                                            </span>
+                                                        </div>
+                                                        <p className="text-[11px] text-slate-500 leading-snug">
+                                                            {param.keterangan}
+                                                        </p>
                                                     </div>
-                                                    <p className="text-[11px] text-slate-500 leading-snug">
-                                                        {param.keterangan}
-                                                    </p>
-                                                </div>
-                                            ))}
-                                        </div>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <div className="p-4 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-xs text-slate-400 text-center">
+                                                Belum ada parameter pengukuran yang ditambahkan.
+                                            </div>
+                                        )}
                                     </div>
 
                                     {/* Tips Kunci Observer BMKG */}
@@ -431,7 +394,7 @@ export default function DetailKerjaAlat({ instrument = null, instruments = [] })
                                                 <span className="text-base">💡</span> Standar Baku Observer (SOP)
                                             </div>
                                             <p className="text-xs text-amber-950 leading-relaxed text-justify">
-                                                {pedoman.tipsObserver}
+                                                {pedoman.tipsObserver || 'Belum ada catatan standar baku observer.'}
                                             </p>
                                         </div>
                                         <div className="pt-3 border-t border-amber-200/60 flex items-center gap-2 text-[11px] text-amber-800 font-semibold">
@@ -468,19 +431,38 @@ export default function DetailKerjaAlat({ instrument = null, instruments = [] })
                             </Link> */}
                         {/* </div> */}
                     </div>
+                    )}
                 </main>
 
                 {/* 4. Footer */}
-                <footer className="bg-[#0a192f] text-slate-400 text-xs py-6 border-t border-slate-800 mt-auto">
-                    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-                        <div>
-                            <span className="font-bold text-white">Taman Alat BMKG</span> &bull; Edukasi Meteorologi, Klimatologi, dan Geofisika
-                        </div>
-                        <div>
-                            &copy; 2025 BMKG. Hak cipta dilindungi undang-undang.
+                <Footer />
+
+                {/* Modal QR Code */}
+                {showQrModal && (
+                    <div
+                        className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+                        onClick={() => setShowQrModal(false)}
+                    >
+                        <div
+                            className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-slate-50">
+                                <h3 className="text-sm font-bold text-gray-800">QR Code Alat</h3>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowQrModal(false)}
+                                    className="text-gray-400 hover:text-gray-600 text-xl font-bold cursor-pointer"
+                                >
+                                    ×
+                                </button>
+                            </div>
+                            <div className="p-4">
+                                <InstrumentQrCard instrument={activeInstrument} />
+                            </div>
                         </div>
                     </div>
-                </footer>
+                )}
             </div>
         </>
     );

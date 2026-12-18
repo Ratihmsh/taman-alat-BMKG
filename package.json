@@ -25,7 +25,9 @@
         "@laravel/multiplex": "^0.4.1"
     },
     "dependencies": {
+        "pannellum-react": "^1.2.4",
         "prop-types": "^15.8.1",
+        "qrcode.react": "^4.2.0",
         "react-pannellum": "^1.2.0"
     }
 }

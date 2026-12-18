@@ -12,8 +12,7 @@ class InstrumentController extends Controller
      */
     public function index()
     {
-        $instruments = Instrument::all();
-        return response()->json($instruments);
+        return response()->json(Instrument::getActiveWithResolvedMedia());
     }
 
     /**
@@ -40,6 +39,11 @@ class InstrumentController extends Controller
      */
     public function show(Instrument $instrument)
     {
+        abort_if($instrument->status !== 'aktif', 404);
+
+        $instrument->image_path = Instrument::resolveStorageUrl($instrument->image_path);
+        $instrument->audio_path = Instrument::resolveStorageUrl($instrument->audio_path);
+
         return response()->json($instrument);
     }
 

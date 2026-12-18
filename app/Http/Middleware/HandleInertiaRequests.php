@@ -38,6 +38,7 @@ class HandleInertiaRequests extends Middleware
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
             ],
+            'footer_contents' => fn () => \App\Models\PageContent::where('key', 'like', 'footer_%')->pluck('value', 'key'),
         ];
     }
 }

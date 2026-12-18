@@ -21,6 +21,7 @@ class AdminUserController extends Controller
             return [
                 'id' => $user->id,
                 'name' => $user->name,
+                'username' => $user->username,
                 'email' => $user->email,
                 'role' => $user->role,
                 'created_at' => $user->created_at?->format('Y-m-d H:i'),
@@ -36,6 +37,7 @@ class AdminUserController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
+            'username' => 'nullable|string|alpha_dash|max:255|unique:users,username',
             'email' => 'required|string|email|max:255|unique:users,email',
             'password' => 'required|string|min:8',
             'role' => ['required', Rule::in(['super', 'editor'])],
@@ -43,7 +45,7 @@ class AdminUserController extends Controller
 
         $user = User::create([
             'name' => $validated['name'],
-            'username' => $this->generateUsername($validated['email']),
+            'username' => ! empty($validated['username']) ? $validated['username'] : $this->generateUsername($validated['email']),
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
             'role' => $validated['role'],
@@ -52,6 +54,56 @@ class AdminUserController extends Controller
         ActivityLogger::record('create', User::class, $user->id, "Menambahkan admin '{$user->name}'");
 
         return redirect()->route('admin.users')->with('success', 'Akun admin berhasil ditambahkan.');
+    }
+
+    public function update(Request $request, User $user)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'username' => ['required', 'string', 'alpha_dash', 'max:255', Rule::unique('users', 'username')->ignore($user->id)],
+            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'role' => ['required', Rule::in(['super', 'editor'])],
+        ]);
+
+        $user->update($validated);
+
+        ActivityLogger::record('update', User::class, $user->id, "Memperbarui data admin '{$user->name}'");
+
+        return back()->with('success', "Data akun '{$user->name}' berhasil diperbarui.");
+    }
+
+    public function updateProfile(Request $request)
+    {
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'username' => ['required', 'string', 'alpha_dash', 'max:255', Rule::unique('users', 'username')->ignore($user->id)],
+            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+        ]);
+
+        $user->update($validated);
+
+        ActivityLogger::record('update', User::class, $user->id, "Memperbarui profil akun sendiri '{$user->name}'");
+
+        return back()->with('success', 'Profil akun Anda berhasil diperbarui.');
+    }
+
+    public function updatePassword(Request $request)
+    {
+        $validated = $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $user = $request->user();
+        $user->update([
+            'password' => Hash::make($validated['password']),
+        ]);
+
+        ActivityLogger::record('update', User::class, $user->id, "Mengubah password akun sendiri '{$user->name}'");
+
+        return back()->with('success', 'Password akun Anda berhasil diperbarui.');
     }
 
     private function generateUsername(string $email): string
