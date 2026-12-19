@@ -2,6 +2,11 @@
 
 Aplikasi web berbasis Laravel, Inertia.js, dan React untuk informasi serta pengelolaan Taman Alat BMKG.
 
+## Dokumentasi
+
+- **Buku Pedoman:** [Lihat Buku Pedoman](https://drive.google.com/file/d/1FJliRUpzcu-DQpu0IZXOAdHyPHHfsP3-/view?usp=sharing)
+- **Dokumen Testing:** [Lihat Dokumen Testing](https://docs.google.com/spreadsheets/d/1OpVgmLxfe2rP4mTiB76EAzJcGJBLgzd_/edit?usp=sharing&ouid=101749778169549355083&rtpof=true&sd=true)
+
 ## Prasyarat
 
 Pastikan perangkat Anda sudah terpasang:
